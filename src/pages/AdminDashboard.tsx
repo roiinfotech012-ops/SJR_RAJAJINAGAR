@@ -762,18 +762,6 @@ function EnquiryManager({ source }: { source: EnquirySource }) {
                   </div>
                 </div>
               </section>
-
-              <section className="rounded-2xl border border-[#e5ded4]">
-                <h4 className="border-b border-[#e5ded4] px-4 py-3 font-semibold">Follow-Up History</h4>
-                {followUps.length === 0 ? <p className="p-4 text-sm text-[#6e4a3b]">No follow-up activity recorded.</p> : followUps.map((followUp) => (
-                    <div key={followUp.id} className="border-b border-[#e5ded4] p-4 last:border-b-0">
-                      <div className="flex items-center justify-between gap-3"><Badge variant="outline" className={statusStyles[followUp.status]}>{followUp.status}</Badge><span className="text-xs">{formatDateTime(followUp.created_at)}</span></div>
-                      <p className="mt-2 text-sm">{followUp.remarks}</p>
-                      <p className="mt-1 text-xs text-[#6e4a3b]">Next follow-up: {followUp.next_follow_up_at ? formatDateTime(followUp.next_follow_up_at) : followUp.next_follow_up_date ? formatDate(followUp.next_follow_up_date) : "-"}</p>
-                    </div>
-                ))}
-              </section>
-              <Button variant="destructive" className="w-full" onClick={() => remove(selected)}>Delete Enquiry</Button>
             </div>
           )}
         </DialogContent>
