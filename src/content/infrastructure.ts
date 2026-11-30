@@ -186,7 +186,7 @@ export const infrastructureContent: FacilityDetail[] = [
     title: "Robotics & Innovation Lab",
     tagline: "Inspiring the next generation of engineers, coders, and makers.",
     description: "Introduced in 2023, our modern robotics curriculum allows students to design mechanical models, assemble robotic kits, program microcontrollers, and develop computational problem-solving abilities.",
-    heroImage: "/images/Photos/Robotics/1.jpg",
+    heroImage: "/images/Photos/Robotics/robotics-lab-students.jpg",
     galleryImages: [
       "/images/Photos/Robotics/1.jpg",
       "/images/Photos/Robotics/2.jpg",

@@ -10,7 +10,7 @@ const RoboticsLab = () => (
     title="Robotics & Innovation Lab"
     breadcrumbLabel="Robotics Lab"
     introHeading="Where Young Innovators Build the Future"
-    introImage={roboticsData?.coverImage || "/images/Photos/Robotics/DSC01539.JPG"}
+    introImage={roboticsData?.coverImage || "/images/Photos/Robotics/robotics-lab-students.jpg"}
     introImageAlt={`Students working in the robotics lab at ${schoolConfig.name}`}
     introParagraphs={[
       "Our Robotics & Innovation Lab is a creative maker-space where curiosity meets practical engineering. Here, students design, build and program robotic kits — turning theoretical ideas into working machines.",

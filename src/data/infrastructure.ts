@@ -174,7 +174,7 @@ export const facilitiesData: InfrastructureFacility[] = [
     description: "Modern STEM innovation lab fostering algorithmic problem solving, coding, and hands-on robotics kits.",
     icon: "cpu",
     iconComponent: Cpu,
-    coverImage: "/images/Photos/Robotics/DSC01539.JPG",
+    coverImage: "/images/Photos/Robotics/robotics-lab-students.jpg",
     coverImageAlt: "Robotics and STEM Innovation Lab at SJR Public School Rajajinagar",
     galleryImages: [
       { src: "/images/Photos/Robotics/DSC01547.JPG", alt: "Hands-on robotics kit assembly" },
