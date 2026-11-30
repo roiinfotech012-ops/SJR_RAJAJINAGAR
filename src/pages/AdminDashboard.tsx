@@ -2049,7 +2049,7 @@ function GalleryVideoPage() {
         .map((c) => c.category || "");
       if (dbCustom.length > 0) setCustomCats(dbCustom);
       if (dbDeleted.length > 0) setDbDeletedCatIds(dbDeleted);
-      setSelectedCategory((current) => current || galleryResult.items[0]?.category || "");
+      setSelectedCategory((current) => current || videoResult.items[0]?.category || "campus");
     } catch (error) {
       toast({ title: "Unable to load gallery videos", description: error instanceof Error ? error.message : "Check API/database configuration.", variant: "destructive" });
     }

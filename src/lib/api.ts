@@ -989,9 +989,12 @@ export async function deleteEnquiry(id: string) {
   });
 }
 
-function mergeGalleryRemoteItems(remoteItems: AdminContentItem[]): AdminContentItem[] {
+function mergeSeededRemoteItems(
+  initialItems: AdminContentItem[],
+  remoteItems: AdminContentItem[]
+): AdminContentItem[] {
   const byId = new Map<string, AdminContentItem>();
-  initialGalleryContent.forEach((item) => byId.set(item.id, item));
+  initialItems.forEach((item) => byId.set(item.id, item));
   remoteItems.forEach((item) => byId.set(item.id, item));
   return Array.from(byId.values())
     .filter((item) => item.fields?.deleted !== true)
@@ -1010,7 +1013,10 @@ export async function getContent(type: AdminContentType) {
     const remote = await tryPhpApi<{ items: AdminContentItem[] }>(`/api/content.php?type=${encodeURIComponent(type)}&limit=500`);
     if (remote.ok) {
       if (type === "gallery") {
-        return { items: mergeGalleryRemoteItems(remote.data.items) };
+        return { items: mergeSeededRemoteItems(initialGalleryContent, remote.data.items) };
+      }
+      if (type === "video") {
+        return { items: mergeSeededRemoteItems(initialVideoContent, remote.data.items) };
       }
       return { items: remote.data.items };
     }
@@ -1037,9 +1043,12 @@ export async function getPublicContent(type: AdminContentType, limit = 100) {
       `/api/content.php?type=${encodeURIComponent(type)}&limit=${limit}&only_visible=1`
     );
     if (remote.ok) {
-      if (type === "gallery") {
-        const allRemote = await tryPhpApi<{ items: AdminContentItem[] }>(`/api/content.php?type=gallery&limit=500`);
-        const merged = mergeGalleryRemoteItems(allRemote.ok ? allRemote.data.items : remote.data.items);
+      if (type === "gallery" || type === "video") {
+        const allRemote = await tryPhpApi<{ items: AdminContentItem[] }>(
+          `/api/content.php?type=${encodeURIComponent(type)}&limit=500`
+        );
+        const seedItems = type === "gallery" ? initialGalleryContent : initialVideoContent;
+        const merged = mergeSeededRemoteItems(seedItems, allRemote.ok ? allRemote.data.items : remote.data.items);
         return { items: merged.filter((item) => item.is_visible !== false).slice(0, limit) };
       }
       return { items: remote.data.items };
@@ -1134,8 +1143,10 @@ export async function deleteContent(type: AdminContentType, id: string) {
   if (!useApiAuth) {
     requireStaticAdmin();
     await idbReady;
-    if (type === "gallery" && initialGalleryContent.some((g) => g.id === id)) {
-      const remoteMark = await tryPhpApi<void>(`/api/content.php?type=gallery&id=${encodeURIComponent(id)}`, {
+    const isSeededGallery = type === "gallery" && initialGalleryContent.some((g) => g.id === id);
+    const isSeededVideo = type === "video" && initialVideoContent.some((v) => v.id === id);
+    if (isSeededGallery || isSeededVideo) {
+      const remoteMark = await tryPhpApi<void>(`/api/content.php?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`, {
         method: "POST",
         body: JSON.stringify({ id, title: id, is_visible: false, fields: { deleted: true } }),
       });
