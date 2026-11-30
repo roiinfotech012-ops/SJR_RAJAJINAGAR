@@ -4295,6 +4295,14 @@ const AdminDashboard = () => {
               <NavButton nested active={section === "home-enquiries"} icon={Home} label="Home" onClick={() => go("home-enquiries")} />
               <NavButton nested active={section === "contact-enquiries"} icon={Mail} label="Contact" onClick={() => go("contact-enquiries")} />
             </NavGroup>
+            <NavGroup id="banners" icon={Image} label="Banner" active={isActive("banner-add", "banner-list")} open={openGroup === "banners"} onToggle={toggleGroup}>
+              <NavButton nested active={section === "banner-add"} icon={FilePlus} label="Add Banner" onClick={() => { setEditingBanner(null); go("banner-add"); }} />
+              <NavButton nested active={section === "banner-list"} icon={Image} label="View Banners" onClick={() => go("banner-list")} />
+            </NavGroup>
+            <NavGroup id="latest-news" icon={Newspaper} label="Latest News" active={isActive("latest-news-add", "latest-news-list")} open={openGroup === "latest-news"} onToggle={toggleGroup}>
+              <NavButton nested active={section === "latest-news-add"} icon={FilePlus} label="Add Latest News" onClick={() => { setEditingLatestNews(null); go("latest-news-add"); }} />
+              <NavButton nested active={section === "latest-news-list"} icon={FileText} label="View Latest News" onClick={() => go("latest-news-list")} />
+            </NavGroup>
             <NavGroup id="news" icon={Newspaper} label="News & Events" active={isActive("news-add", "news-edit", "news-list", "event-add", "event-edit", "event-list")} open={openGroup === "news"} onToggle={toggleGroup}>
               <NavButton nested active={section === "news-add" || section === "event-add"} icon={FilePlus} label="Add News & Events" onClick={() => go("news-add")} />
               <NavButton nested active={isActive("news-list", "news-edit", "event-list", "event-edit")} icon={Newspaper} label="View News & Events" onClick={() => go("news-list")} />
@@ -4314,14 +4322,6 @@ const AdminDashboard = () => {
             <NavGroup id="disclosures" icon={ShieldCheck} label="Mandatory Disclosure" active={isActive("disclosure-add", "disclosure-edit", "disclosure-list")} open={openGroup === "disclosures"} onToggle={toggleGroup}>
               <NavButton nested active={section === "disclosure-add"} icon={FilePlus} label="Add Document" onClick={() => { setEditingDisclosure(null); go("disclosure-add"); }} />
               <NavButton nested active={isActive("disclosure-list", "disclosure-edit")} icon={FileText} label="View Documents" onClick={() => go("disclosure-list")} />
-            </NavGroup>
-            <NavGroup id="banners" icon={Image} label="Banner" active={isActive("banner-add", "banner-list")} open={openGroup === "banners"} onToggle={toggleGroup}>
-              <NavButton nested active={section === "banner-add"} icon={FilePlus} label="Add Banner" onClick={() => { setEditingBanner(null); go("banner-add"); }} />
-              <NavButton nested active={section === "banner-list"} icon={Image} label="View Banners" onClick={() => go("banner-list")} />
-            </NavGroup>
-            <NavGroup id="latest-news" icon={Newspaper} label="Latest News" active={isActive("latest-news-add", "latest-news-list")} open={openGroup === "latest-news"} onToggle={toggleGroup}>
-              <NavButton nested active={section === "latest-news-add"} icon={FilePlus} label="Add Latest News" onClick={() => { setEditingLatestNews(null); go("latest-news-add"); }} />
-              <NavButton nested active={section === "latest-news-list"} icon={FileText} label="View Latest News" onClick={() => go("latest-news-list")} />
             </NavGroup>
           </nav>
           <div className="shrink-0 border-t border-[#e8e0d7] bg-[#f1eee9] p-2.5">
