@@ -104,6 +104,7 @@ import {
   MessageSquareQuote,
   Newspaper,
   PanelLeft,
+  Pencil,
   Phone,
   Plus,
   Search,
