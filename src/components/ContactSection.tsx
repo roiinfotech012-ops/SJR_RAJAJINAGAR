@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { MapPin, Phone, Mail, Clock, MessageSquare, Send, ExternalLink } from "lucide-react";
 import { schoolConfig } from "@/schoolConfig";
 import { useToast } from "@/hooks/use-toast";
+import { submitEnquiry } from "@/lib/api";
 import { FormEvent, useState } from "react";
 
 const ContactSection = () => {
@@ -21,25 +22,37 @@ const ContactSection = () => {
     const phone = String(formData.get("phone") || "").trim();
     const message = String(formData.get("message") || "").trim();
 
-    if (!name || !email || !message) {
+    if (!name || !phone || !email || !message) {
       toast({
         title: "Missing Fields",
-        description: "Please fill in your name, email, and message.",
+        description: "Please fill in your name, phone, email, and enquiry details.",
         variant: "destructive",
       });
       return;
     }
 
     setIsSubmitting(true);
-    // Honest front-end delivery demo simulation with clear prompt to school
-    setTimeout(() => {
+    try {
+      await submitEnquiry("home", {
+        name,
+        phone,
+        email,
+        message,
+      });
       form.reset();
-      setIsSubmitting(false);
       toast({
         title: "Enquiry Submitted",
-        description: `Thank you, ${name}! Your enquiry has been recorded for the SJRPS-Rajajinagar office (${schoolConfig.email}).`,
+        description: `Thank you, ${name}! Your enquiry has been recorded for the SJRPS-Rajajinagar office.`,
       });
-    }, 700);
+    } catch (error) {
+      toast({
+        title: "Submission Failed",
+        description: error instanceof Error ? error.message : "Unable to submit enquiry. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const contactInfo = [
