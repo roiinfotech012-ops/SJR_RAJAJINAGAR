@@ -60,7 +60,7 @@ export const infrastructureContent: FacilityDetail[] = [
     title: "Science Laboratories",
     tagline: "Where curiosity transforms into scientific inquiry and practical proof.",
     description: "Our composite science laboratories provide safe, well-equipped workbenches for physics, chemistry, and biology demonstrations. Students conduct experiential experiments under faculty supervision.",
-    heroImage: "/images/Photos/Science Lab/1.jpg",
+    heroImage: "/images/Photos/Science Lab/science-lab-cover.jpg",
     galleryImages: [
       "/images/Photos/Science Lab/1.jpg",
       "/images/Photos/Science Lab/2.jpg",

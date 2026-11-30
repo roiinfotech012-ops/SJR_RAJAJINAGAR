@@ -63,7 +63,7 @@ export const facilitiesData: InfrastructureFacility[] = [
     description: "Modern composite physics, chemistry and biology laboratory apparatus for safe, supervised experimentation.",
     icon: "flask-conical",
     iconComponent: FlaskConical,
-    coverImage: "/images/Photos/Science Lab/DSC00853.JPG",
+    coverImage: "/images/Photos/Science Lab/science-lab-cover.jpg",
     coverImageAlt: "Science Laboratory at SJR Public School Rajajinagar",
     galleryImages: [
       { src: "/images/Photos/Science Lab/DSC00884.JPG", alt: "Chemistry and physics lab demonstration tables" },
