@@ -167,18 +167,21 @@ const NewsEventsHomeSection = () => {
                 <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white to-transparent z-10 pointer-events-none" />
 
                 <div className="animate-ticker-up hover:[animation-play-state:paused] flex flex-col gap-2.5 p-3.5">
-                  {[...tickerEvents, ...tickerEvents].slice(0, 40).map((e, i) => (
-                    <Link
-                      key={`${e.id}-${i}`}
-                      to={e.to}
-                      className="bg-white border-l-4 border-indian-green rounded-xl p-3 shadow-xs hover:shadow-md transition-all block group shrink-0"
-                    >
-                      <div className="font-semibold text-school-brown text-xs sm:text-sm leading-snug group-hover:text-indian-green transition-colors">{e.title}</div>
-                      <div className="text-[11px] text-indian-green mt-1 flex items-center gap-1.5 font-medium">
-                        <Calendar className="h-3 w-3" /> {e.date} • {e.meta}
-                      </div>
-                    </Link>
-                  ))}
+                  {(() => {
+                    const visibleTicker = tickerEvents.slice(0, 15);
+                    return [...visibleTicker, ...visibleTicker].map((e, i) => (
+                      <Link
+                        key={`${e.id}-${i}`}
+                        to={e.to}
+                        className="bg-white border-l-4 border-indian-green rounded-xl p-3 shadow-xs hover:shadow-md transition-all block group shrink-0"
+                      >
+                        <div className="font-semibold text-school-brown text-xs sm:text-sm leading-snug group-hover:text-indian-green transition-colors">{e.title}</div>
+                        <div className="text-[11px] text-indian-green mt-1 flex items-center gap-1.5 font-medium">
+                          <Calendar className="h-3 w-3" /> {e.date} • {e.meta}
+                        </div>
+                      </Link>
+                    ));
+                  })()}
                 </div>
               </div>
             </div>
