@@ -69,10 +69,8 @@ const AnimatedBanner = () => {
                 (e.currentTarget as HTMLImageElement).src = "/placeholder.svg";
               }}
             />
-            {/* Layered green overlays matching school branding with clear text contrast */}
-            <div className="absolute inset-0 bg-[#0d4d2c]/45" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#09351e]/85 via-[#137a49]/65 via-55% to-[#0d4d2c]/35" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#072917]/80 via-transparent to-[#0d4d2c]/40" />
+            {/* Uniform subtle green overlay across the full banner image */}
+            <div className="absolute inset-0 bg-[#0b4628]/50" />
             {/* Subtle pattern */}
             <div
               aria-hidden
