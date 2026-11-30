@@ -3646,21 +3646,23 @@ function BannersViewPage({
         />
       </div>
 
-      <div className="mt-5 grid max-w-5xl gap-4">
+      <div className="mt-5 grid max-w-5xl grid-cols-1 gap-4">
         {visibleBanners.map((banner) => (
           <div
             key={banner.id || banner.title}
-            className="flex flex-col gap-4 rounded-2xl border border-[#e5ded4] bg-white p-4 shadow-sm sm:flex-row sm:items-center"
+            className="grid grid-cols-1 items-center gap-4 rounded-2xl border border-[#e5ded4] bg-white p-4 shadow-sm sm:grid-cols-[192px_minmax(0,1fr)_auto]"
           >
-            <img
-              src={banner.image || "/placeholder.svg"}
-              alt={banner.title}
-              className="h-28 w-full shrink-0 rounded-xl object-cover sm:w-48"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = "/placeholder.svg";
-              }}
-            />
-            <div className="min-w-0 flex-1">
+            <div className="h-28 w-full overflow-hidden rounded-xl bg-slate-100 sm:w-48">
+              <img
+                src={banner.image || "/placeholder.svg"}
+                alt={banner.title}
+                className="h-full w-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = "/placeholder.svg";
+                }}
+              />
+            </div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-[#f1eee9] px-2.5 py-0.5 text-[11px] font-semibold text-[#6e4a3b]">
                   {banner.tag}
