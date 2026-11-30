@@ -578,8 +578,40 @@ export function logoutAdmin() {
   });
 }
 
-export function submitEnquiry(source: EnquirySource, fields: Record<string, string>) {
+async function tryPhpApi<T>(path: string, options?: RequestInit): Promise<{ ok: true; data: T } | { ok: false }> {
+  try {
+    const response = await fetch(apiUrl(path), {
+      headers: {
+        "Content-Type": "application/json",
+        ...(options?.headers || {}),
+      },
+      ...options,
+    });
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      return { ok: false };
+    }
+    const data = (await response.json()) as T & { error?: string };
+    if (!response.ok) {
+      throw new Error(data?.error || `Request failed with status ${response.status}.`);
+    }
+    return { ok: true, data };
+  } catch (error) {
+    if (error instanceof TypeError) {
+      return { ok: false };
+    }
+    throw error;
+  }
+}
+
+export async function submitEnquiry(source: EnquirySource, fields: Record<string, string>) {
   if (!useApiAuth) {
+    const remote = await tryPhpApi<{ enquiry: EnquiryDetails }>("/api/enquiries.php", {
+      method: "POST",
+      body: JSON.stringify({ source, fields }),
+    });
+    if (remote.ok) return { enquiry: remote.data.enquiry };
+
     const now = new Date().toISOString();
     const enquiry: EnquiryDetails = {
       id: createId(),
@@ -598,7 +630,7 @@ export function submitEnquiry(source: EnquirySource, fields: Record<string, stri
     const data = readStaticData();
     data.enquiries.unshift(enquiry);
     writeStaticData(data);
-    return Promise.resolve({ enquiry });
+    return { enquiry };
   }
 
   return request<{ enquiry: EnquiryDetails }>("/api/enquiries", {
@@ -607,10 +639,23 @@ export function submitEnquiry(source: EnquirySource, fields: Record<string, stri
   });
 }
 
-export function getStats() {
+export async function getStats() {
   if (!useApiAuth) {
     requireStaticAdmin();
-    return Promise.resolve(emptyStats());
+    const remote = await tryPhpApi<{
+      summary: Record<string, number>;
+      byStatus: { status: EnquiryStatus; count: number }[];
+      bySource: { source: EnquirySource; count: number }[];
+      recent: EnquiryListItem[];
+    }>("/api/enquiries.php?stats=1");
+    if (remote.ok) {
+      return {
+        ...remote.data,
+        followUps: [] as (FollowUp & { name: string; source: EnquirySource })[],
+        contentCounts: [] as { type: AdminContentType; total: number; visible: number }[],
+      };
+    }
+    return emptyStats();
   }
 
   return request<{
@@ -623,16 +668,34 @@ export function getStats() {
   }>("/api/admin/stats");
 }
 
-export function getEnquiries(params: URLSearchParams) {
+export async function getEnquiries(params: URLSearchParams) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const page = Math.max(1, Number(params.get("page") || 1));
+    const pageSize = Math.min(100, Math.max(5, Number(params.get("pageSize") || 10)));
+    const remoteParams = new URLSearchParams(params);
+    remoteParams.set("limit", String(pageSize));
+    const remote = await tryPhpApi<{
+      items: EnquiryListItem[];
+      total: number;
+      page: number;
+      totalPages: number;
+    }>(`/api/enquiries.php?${remoteParams.toString()}`);
+    if (remote.ok) {
+      return {
+        enquiries: remote.data.items,
+        total: remote.data.total,
+        page: remote.data.page,
+        pageSize,
+        pages: remote.data.totalPages,
+      };
+    }
+
     const data = readStaticData();
     const source = params.get("source") as EnquirySource | "all" | null;
     const status = params.get("status") as EnquiryStatus | "all" | null;
     const search = (params.get("search") || "").toLowerCase();
     const sort = params.get("sort") || "latest";
-    const page = Math.max(1, Number(params.get("page") || 1));
-    const pageSize = Math.min(100, Math.max(5, Number(params.get("pageSize") || 10)));
     const filtered = data.enquiries
       .filter((item) => !source || source === "all" || item.source === source)
       .filter((item) => !status || status === "all" || item.status === status)
@@ -644,13 +707,13 @@ export function getEnquiries(params: URLSearchParams) {
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
     const offset = (page - 1) * pageSize;
-    return Promise.resolve({
+    return {
       enquiries: filtered.slice(offset, offset + pageSize),
       total: filtered.length,
       page,
       pageSize,
       pages: Math.max(1, Math.ceil(filtered.length / pageSize)),
-    });
+    };
   }
 
   return request<{
@@ -662,32 +725,41 @@ export function getEnquiries(params: URLSearchParams) {
   }>(`/api/admin/enquiries?${params.toString()}`);
 }
 
-export function getEnquiry(id: string) {
+export async function getEnquiry(id: string) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const remote = await tryPhpApi<{ enquiry: EnquiryDetails; followUps: FollowUp[] }>(`/api/enquiries.php?id=${encodeURIComponent(id)}`);
+    if (remote.ok) return remote.data;
+
     const data = readStaticData();
     const enquiry = data.enquiries.find((item) => item.id === id);
-    if (!enquiry) return Promise.reject(new Error("Enquiry not found."));
-    return Promise.resolve({
+    if (!enquiry) throw new Error("Enquiry not found.");
+    return {
       enquiry,
       followUps: data.followUps.filter((item) => item.enquiry_id === id).sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
-    });
+    };
   }
 
   return request<{ enquiry: EnquiryDetails; followUps: FollowUp[] }>(`/api/admin/enquiries/${id}`);
 }
 
-export function updateEnquiryStatus(id: string, status: EnquiryStatus) {
+export async function updateEnquiryStatus(id: string, status: EnquiryStatus) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const remote = await tryPhpApi<{ enquiry: EnquiryDetails }>(`/api/enquiries.php?id=${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+    if (remote.ok) return { enquiry: remote.data.enquiry };
+
     const data = readStaticData();
     const enquiry = data.enquiries.find((item) => item.id === id);
-    if (!enquiry) return Promise.reject(new Error("Enquiry not found."));
+    if (!enquiry) throw new Error("Enquiry not found.");
     enquiry.status = status;
     enquiry.updated_at = new Date().toISOString();
     if (status !== "Not Contacted" && !enquiry.first_contacted_at) enquiry.first_contacted_at = enquiry.updated_at;
     writeStaticData(data);
-    return Promise.resolve({ enquiry });
+    return { enquiry };
   }
 
   return request<{ enquiry: EnquiryDetails }>(`/api/admin/enquiries/${id}/status`, {
@@ -696,12 +768,26 @@ export function updateEnquiryStatus(id: string, status: EnquiryStatus) {
   });
 }
 
-export function addFollowUp(id: string, payload: { status: EnquiryStatus; remarks: string; firstContactedAt: string; nextFollowUpAt: string }) {
+export async function addFollowUp(id: string, payload: { status: EnquiryStatus; remarks: string; firstContactedAt: string; nextFollowUpAt: string }) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const remote = await tryPhpApi<{ enquiry: EnquiryDetails; followUps: FollowUp[] }>(`/api/enquiries.php?id=${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        status: payload.status,
+        remarks: payload.remarks,
+        first_contacted_at: payload.firstContactedAt || null,
+        next_follow_up_at: payload.nextFollowUpAt || null,
+      }),
+    });
+    if (remote.ok) {
+      const latestFollowUp = remote.data.followUps[remote.data.followUps.length - 1];
+      return { enquiry: remote.data.enquiry, followUp: latestFollowUp };
+    }
+
     const data = readStaticData();
     const enquiry = data.enquiries.find((item) => item.id === id);
-    if (!enquiry) return Promise.reject(new Error("Enquiry not found."));
+    if (!enquiry) throw new Error("Enquiry not found.");
     const now = new Date().toISOString();
     const followUp: FollowUp = {
       id: createId(),
@@ -719,7 +805,7 @@ export function addFollowUp(id: string, payload: { status: EnquiryStatus; remark
     enquiry.updated_at = now;
     data.followUps.push(followUp);
     writeStaticData(data);
-    return Promise.resolve({ enquiry, followUp });
+    return { enquiry, followUp };
   }
 
   return request<{ enquiry: EnquiryDetails; followUp: FollowUp }>(`/api/admin/enquiries/${id}/follow-ups`, {
@@ -728,14 +814,19 @@ export function addFollowUp(id: string, payload: { status: EnquiryStatus; remark
   });
 }
 
-export function deleteEnquiry(id: string) {
+export async function deleteEnquiry(id: string) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const remote = await tryPhpApi<void>(`/api/enquiries.php?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (remote.ok) return;
+
     const data = readStaticData();
     data.enquiries = data.enquiries.filter((item) => item.id !== id);
     data.followUps = data.followUps.filter((item) => item.enquiry_id !== id);
     writeStaticData(data);
-    return Promise.resolve();
+    return;
   }
 
   return request<void>(`/api/admin/enquiries/${id}`, {
@@ -743,9 +834,12 @@ export function deleteEnquiry(id: string) {
   });
 }
 
-export function getContent(type: AdminContentType) {
+export async function getContent(type: AdminContentType) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const remote = await tryPhpApi<{ items: AdminContentItem[] }>(`/api/content.php?type=${encodeURIComponent(type)}&limit=500`);
+    if (remote.ok) return { items: remote.data.items };
+
     const items = [...readStaticData().content[type]].sort((a, b) => {
       const createdA = new Date(a.created_at).getTime() || 0;
       const createdB = new Date(b.created_at).getTime() || 0;
@@ -755,28 +849,39 @@ export function getContent(type: AdminContentType) {
       if (timeA !== timeB) return timeB - timeA;
       return (a.display_order || 0) - (b.display_order || 0);
     });
-    return Promise.resolve({ items });
+    return { items };
   }
 
   return request<{ items: AdminContentItem[] }>(`/api/admin/content/${type}`);
 }
 
-export function getPublicContent(type: AdminContentType, limit = 100) {
+export async function getPublicContent(type: AdminContentType, limit = 100) {
   if (!useApiAuth) {
-    return Promise.resolve({ items: visibleContent(readStaticData().content[type], limit) });
+    const remote = await tryPhpApi<{ items: AdminContentItem[] }>(
+      `/api/content.php?type=${encodeURIComponent(type)}&limit=${limit}&only_visible=1`
+    );
+    if (remote.ok) return { items: remote.data.items };
+
+    return { items: visibleContent(readStaticData().content[type], limit) };
   }
 
   return request<{ items: AdminContentItem[] }>(`/api/content/${type}?limit=${limit}`);
 }
 
-export function createContent(type: AdminContentType, payload: AdminContentPayload) {
+export async function createContent(type: AdminContentType, payload: AdminContentPayload) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const remote = await tryPhpApi<{ item: AdminContentItem }>(`/api/content.php?type=${encodeURIComponent(type)}`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (remote.ok && remote.data.item) return { item: remote.data.item };
+
     const data = readStaticData();
     const item = normalizeContentItem(type, payload);
     data.content[type] = [item, ...data.content[type]];
     writeStaticData(data);
-    return Promise.resolve({ item });
+    return { item };
   }
 
   return request<{ item: AdminContentItem }>(`/api/admin/content/${type}`, {
@@ -785,16 +890,25 @@ export function createContent(type: AdminContentType, payload: AdminContentPaylo
   });
 }
 
-export function updateContent(type: AdminContentType, id: string, payload: AdminContentPayload) {
+export async function updateContent(type: AdminContentType, id: string, payload: AdminContentPayload) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const remote = await tryPhpApi<{ item: AdminContentItem }>(
+      `/api/content.php?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ ...payload, id }),
+      }
+    );
+    if (remote.ok && remote.data.item) return { item: remote.data.item };
+
     const data = readStaticData();
     const existing = data.content[type].find((item) => item.id === id);
-    if (!existing) return Promise.reject(new Error("Content item not found."));
+    if (!existing) throw new Error("Content item not found.");
     const item = normalizeContentItem(type, payload, existing);
     data.content[type] = data.content[type].map((candidate) => (candidate.id === id ? item : candidate));
     writeStaticData(data);
-    return Promise.resolve({ item });
+    return { item };
   }
 
   return request<{ item: AdminContentItem }>(`/api/admin/content/${type}/${id}`, {
@@ -803,13 +917,18 @@ export function updateContent(type: AdminContentType, id: string, payload: Admin
   });
 }
 
-export function deleteContent(type: AdminContentType, id: string) {
+export async function deleteContent(type: AdminContentType, id: string) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    const remote = await tryPhpApi<void>(`/api/content.php?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (remote.ok) return;
+
     const data = readStaticData();
     data.content[type] = data.content[type].filter((item) => item.id !== id);
     writeStaticData(data);
-    return Promise.resolve();
+    return;
   }
 
   return request<void>(`/api/admin/content/${type}/${id}`, {

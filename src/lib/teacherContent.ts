@@ -16,6 +16,7 @@ export interface Teacher {
   note?: string;
   isFeatured?: boolean;
   isVisible?: boolean;
+  isDeleted?: boolean;
   displayOrder?: number;
   createdAt?: string;
 }
@@ -59,6 +60,7 @@ export const adminTeacherToDisplay = (item: AdminContentItem): Teacher => ({
   note: item.fields?.note ? String(item.fields.note) : undefined,
   isFeatured: item.fields?.featured === true,
   isVisible: item.is_visible,
+  isDeleted: item.fields?.deleted === true,
   displayOrder: item.display_order || 0,
   createdAt: item.published_at || item.created_at,
 });
@@ -115,7 +117,7 @@ export const mergeTeacherItems = (adminItems: AdminContentItem[] = []): Teacher[
   });
 
   return Array.from(byName.values())
-    .filter((t) => !deletedNames.has(t.name.toLowerCase().trim()))
+    .filter((t) => !t.isDeleted && !deletedNames.has(t.name.toLowerCase().trim()))
     .sort((a, b) => {
       const aCreated = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const bCreated = b.createdAt ? new Date(b.createdAt).getTime() : 0;

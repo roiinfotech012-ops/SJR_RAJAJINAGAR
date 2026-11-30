@@ -2860,6 +2860,9 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
     try {
       if (teacher.adminId) {
         await deleteContent("teacher", teacher.adminId);
+      } else {
+        const payload = teacherToPayload({ ...teacher, isVisible: false }, teacher.displayOrder || 0);
+        await createContent("teacher", { ...payload, is_visible: false, fields: { ...payload.fields, deleted: true } });
       }
       markTeacherDeleted(teacher.name);
       setOrderedTeachers((current) =>
@@ -3102,6 +3105,9 @@ function DisclosuresViewPage({
     try {
       if (doc.adminId) {
         await deleteContent("disclosure", doc.adminId);
+      } else {
+        const payload = disclosureToPayload({ ...doc, isVisible: false }, doc.displayOrder || 0);
+        await createContent("disclosure", { ...payload, is_visible: false, fields: { ...payload.fields, deleted: true } });
       }
       markDisclosureDeleted(doc.title);
       await load();
@@ -3577,6 +3583,9 @@ function BannersViewPage({
     try {
       if (banner.adminId) {
         await deleteContent("banner", banner.adminId);
+      } else {
+        const payload = bannerToPayload({ ...banner, isVisible: false }, banner.displayOrder || 0);
+        await createContent("banner", { ...payload, is_visible: false, fields: { ...payload.fields, deleted: true } });
       }
       if (banner.id) markBannerDeleted(banner.id);
       markBannerDeleted(banner.title);
@@ -3908,6 +3917,9 @@ function LatestNewsViewPage({
     try {
       if (item.adminId) {
         await deleteContent("latest_news", item.adminId);
+      } else {
+        const payload = latestNewsToPayload({ ...item, isVisible: false }, item.displayOrder || 0);
+        await createContent("latest_news", { ...payload, is_visible: false, fields: { ...payload.fields, deleted: true } });
       }
       if (item.id) markLatestNewsDeleted(item.id);
       markLatestNewsDeleted(item.text);

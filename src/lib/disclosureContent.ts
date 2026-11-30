@@ -13,6 +13,7 @@ export interface MandatoryDocument {
   description: string;
   isAvailable: boolean;
   isVisible?: boolean;
+  isDeleted?: boolean;
   displayOrder?: number;
   createdAt?: string;
 }
@@ -49,6 +50,7 @@ export const adminDisclosureToDisplay = (item: AdminContentItem): MandatoryDocum
   description: item.body || String(item.fields?.description || ""),
   isAvailable: item.fields?.isAvailable !== false,
   isVisible: item.is_visible,
+  isDeleted: item.fields?.deleted === true,
   displayOrder: item.display_order || 0,
   createdAt: item.created_at,
 });
@@ -97,7 +99,7 @@ export const mergeDisclosureItems = (adminItems: AdminContentItem[] = []): Manda
   });
 
   return Array.from(byTitle.values())
-    .filter((doc) => !deletedTitles.has(doc.title.toLowerCase().trim()))
+    .filter((doc) => !doc.isDeleted && !deletedTitles.has(doc.title.toLowerCase().trim()))
     .sort((a, b) => {
       const aCreated = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const bCreated = b.createdAt ? new Date(b.createdAt).getTime() : 0;

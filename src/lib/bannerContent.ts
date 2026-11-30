@@ -10,6 +10,7 @@ export interface BannerSlide {
   description: string;
   image: string;
   isVisible?: boolean;
+  isDeleted?: boolean;
   displayOrder?: number;
   createdAt?: string;
 }
@@ -126,6 +127,7 @@ export const adminBannerToDisplay = (item: AdminContentItem): BannerSlide => ({
   description: item.body || "",
   image: item.image_url || "/placeholder.svg",
   isVisible: item.is_visible,
+  isDeleted: item.fields?.deleted === true,
   displayOrder: item.display_order || 0,
   createdAt: item.published_at || item.created_at,
 });
@@ -189,7 +191,7 @@ export const mergeBannerItems = (adminItems: AdminContentItem[] = []): BannerSli
     .filter((b) => {
       const idKey = (b.id || "").toLowerCase().trim();
       const titleKey = b.title.toLowerCase().trim();
-      return !deletedKeys.has(idKey) && !deletedKeys.has(titleKey);
+      return !b.isDeleted && !deletedKeys.has(idKey) && !deletedKeys.has(titleKey);
     })
     .sort((a, b) => {
       const aCreated = a.createdAt ? new Date(a.createdAt).getTime() : 0;

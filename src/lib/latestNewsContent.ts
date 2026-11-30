@@ -7,6 +7,7 @@ export interface LatestNewsItem {
   source?: "database" | "frontend";
   text: string;
   isVisible?: boolean;
+  isDeleted?: boolean;
   displayOrder?: number;
   createdAt?: string;
 }
@@ -48,6 +49,7 @@ export const adminLatestNewsToDisplay = (item: AdminContentItem): LatestNewsItem
   source: "database",
   text: item.title,
   isVisible: item.is_visible,
+  isDeleted: item.fields?.deleted === true,
   displayOrder: item.display_order || 0,
   createdAt: item.published_at || item.created_at,
 });
@@ -113,7 +115,7 @@ export const mergeLatestNewsItems = (adminItems: AdminContentItem[] = []): Lates
     .filter((item) => {
       const idKey = (item.id || "").toLowerCase().trim();
       const textKey = item.text.toLowerCase().trim();
-      return !deletedKeys.has(idKey) && !deletedKeys.has(textKey);
+      return !item.isDeleted && !deletedKeys.has(idKey) && !deletedKeys.has(textKey);
     })
     .sort((a, b) => {
       const aCreated = a.createdAt ? new Date(a.createdAt).getTime() : 0;
