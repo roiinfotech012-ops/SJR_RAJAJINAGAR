@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { Calendar, ChevronRight, Newspaper } from "lucide-react";
 import { schoolEvents } from "@/data/events";
 import { getPublicContent, type AdminContentItem } from "@/lib/api";
-import { mergeNewsItems, type NewsDisplayItem } from "@/lib/newsContent";
+import { mergeNewsItems, normalizeSafeImage, type NewsDisplayItem } from "@/lib/newsContent";
 import { initialCampusCalendarContent } from "@/lib/campusCalendarContent";
 
 type TickerItem = {
@@ -68,19 +68,23 @@ const NewsEventsHomeSection = () => {
   // Display exactly 2 featured news/events with images
   const latestEvents =
     newsItems.length > 0
-      ? newsItems.slice(0, 2)
+      ? newsItems.slice(0, 2).map((item) => ({
+          id: item.key,
+          slug: item.slug,
+          title: item.title,
+          summary: item.summary,
+          date: item.date,
+          category: item.adminItem?.category || "Campus Life",
+          image: item.image,
+        }))
       : schoolEvents.slice(0, 2).map((item) => ({
           id: item.id,
           slug: item.id,
           title: item.title,
           summary: item.summary,
           date: item.date,
-          dateValue: item.date,
           category: item.category,
-          featuredImage: item.featuredImage,
-          galleryImages: [],
-          content: [],
-          isVisible: true,
+          image: normalizeSafeImage(item.featuredImage),
         }));
 
   return (
@@ -113,7 +117,7 @@ const NewsEventsHomeSection = () => {
                   <Card className="overflow-hidden border border-indian-green/20 hover:border-indian-green/40 hover:shadow-lg transition-all duration-300 flex flex-col h-full rounded-2xl group-hover:-translate-y-1 bg-white">
                     <div className="h-36 sm:h-38 overflow-hidden bg-muted relative">
                       <img 
-                        src={item.featuredImage} 
+                        src={item.image} 
                         alt={item.title} 
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
