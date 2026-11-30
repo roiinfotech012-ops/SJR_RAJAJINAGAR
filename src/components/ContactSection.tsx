@@ -99,15 +99,15 @@ const ContactSection = () => {
           <p className="text-base text-muted-foreground">We welcome your enquiries regarding admissions, academics, or campus visits.</p>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-8 w-full mx-auto">
+        <div className="grid lg:grid-cols-2 gap-8 w-full mx-auto items-stretch">
           {/* Form */}
-          <Card className="border-t-4 border-indian-green shadow-xl rounded-2xl">
-            <CardContent className="p-7">
+          <Card className="border-t-4 border-indian-green shadow-xl rounded-2xl flex flex-col h-full">
+            <CardContent className="p-7 flex flex-col flex-1">
               <h3 className="text-xl font-bold text-school-brown mb-5 flex items-center gap-2">
                 <MessageSquare className="h-5 w-5 text-indian-green" />
                 Send us an Enquiry
               </h3>
-              <form className="space-y-4" onSubmit={handleSubmit}>
+              <form className="flex flex-col flex-1 gap-4" onSubmit={handleSubmit}>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="name" className="text-school-brown text-sm font-medium">Student / Parent Name *</Label>
@@ -122,11 +122,11 @@ const ContactSection = () => {
                   <Label htmlFor="email" className="text-school-brown text-sm font-medium">Email Address *</Label>
                   <Input id="email" name="email" type="email" required placeholder="name@example.com" className="border-indian-green/30 focus:border-indian-green" />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 flex-1 flex flex-col">
                   <Label htmlFor="message" className="text-school-brown text-sm font-medium">Enquiry Details *</Label>
-                  <Textarea id="message" name="message" required placeholder="Specify grade of admission or your query..." rows={4} className="border-indian-green/30 focus:border-indian-green" />
+                  <Textarea id="message" name="message" required placeholder="Specify grade of admission or your query..." className="border-indian-green/30 focus:border-indian-green flex-1 min-h-[150px] resize-none" />
                 </div>
-                <Button disabled={isSubmitting} className="w-full bg-indian-green hover:bg-indian-green/90 text-white py-3 font-semibold rounded-lg shadow-md">
+                <Button disabled={isSubmitting} className="w-full bg-indian-green hover:bg-indian-green/90 text-white py-3 font-semibold rounded-lg shadow-md mt-auto">
                   <Send className="mr-2 h-4 w-4" />
                   {isSubmitting ? "Submitting..." : "Submit Enquiry"}
                 </Button>
@@ -135,30 +135,32 @@ const ContactSection = () => {
           </Card>
 
           {/* Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-            {contactInfo.map((info, i) => (
-              <Card key={i} className="border border-indian-green/15 hover:border-indian-green/40 hover:shadow-lg transition-all rounded-2xl">
-                <CardContent className="p-5">
-                  <div className="w-11 h-11 bg-indian-green/10 rounded-xl flex items-center justify-center mb-3">
-                    <info.icon className="h-5 w-5 text-indian-green" />
-                  </div>
-                  <h4 className="font-bold text-school-brown mb-2 text-sm">{info.title}</h4>
-                  {info.details.map((d, j) => (
-                    info.links && info.links[j] ? (
-                      <a key={j} href={info.links[j]} className="block text-muted-foreground text-xs leading-relaxed hover:text-indian-green transition-colors">
-                        {d}
-                      </a>
-                    ) : (
-                      <p key={j} className="text-muted-foreground text-xs leading-relaxed">{d}</p>
-                    )
-                  ))}
-                </CardContent>
-              </Card>
-            ))}
+          <div className="flex flex-col gap-4 h-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {contactInfo.map((info, i) => (
+                <Card key={i} className="border border-indian-green/15 hover:border-indian-green/40 hover:shadow-lg transition-all rounded-2xl">
+                  <CardContent className="p-5">
+                    <div className="w-11 h-11 bg-indian-green/10 rounded-xl flex items-center justify-center mb-3">
+                      <info.icon className="h-5 w-5 text-indian-green" />
+                    </div>
+                    <h4 className="font-bold text-school-brown mb-2 text-sm">{info.title}</h4>
+                    {info.details.map((d, j) => (
+                      info.links && info.links[j] ? (
+                        <a key={j} href={info.links[j]} className="block text-muted-foreground text-xs leading-relaxed hover:text-indian-green transition-colors">
+                          {d}
+                        </a>
+                      ) : (
+                        <p key={j} className="text-muted-foreground text-xs leading-relaxed">{d}</p>
+                      )
+                    ))}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
 
-            <Card className="sm:col-span-2 overflow-hidden border border-indian-green/15 rounded-2xl shadow-md">
-              <CardContent className="p-0">
-                <div className="p-3 bg-white flex items-center justify-between border-b border-gray-100">
+            <Card className="overflow-hidden border border-indian-green/15 rounded-2xl shadow-md flex-1 flex flex-col">
+              <CardContent className="p-0 flex-1 flex flex-col">
+                <div className="p-3 bg-white flex items-center justify-between border-b border-gray-100 shrink-0">
                   <span className="text-xs font-semibold text-logo-navy flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-indian-green" />
                     {schoolConfig.name}, Rajajinagar Campus
@@ -177,7 +179,7 @@ const ContactSection = () => {
                   title="SJRPS-Rajajinagar Location Map"
                   src={schoolConfig.mapEmbedUrl}
                   width="100%"
-                  height="220"
+                  className="w-full flex-1 min-h-[220px]"
                   style={{ border: 0, display: "block" }}
                   allowFullScreen
                   loading="lazy"
