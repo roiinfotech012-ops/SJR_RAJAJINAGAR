@@ -64,7 +64,7 @@ const FacilitiesSection = () => {
         </div>
 
         <div className="text-center mt-10">
-          <Button asChild className="bg-school-brown hover:bg-school-brown/90 text-white px-8">
+          <Button asChild className="bg-indian-green hover:bg-indian-green/90 text-white px-8">
             <Link to="/campus/facilities">
               View All Campus Infrastructure
               <ChevronRight className="ml-1 h-4 w-4" />
