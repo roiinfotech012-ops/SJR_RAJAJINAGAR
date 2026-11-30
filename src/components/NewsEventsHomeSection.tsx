@@ -1,16 +1,87 @@
+import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Calendar, ChevronRight, Newspaper } from "lucide-react";
 import { schoolEvents } from "@/data/events";
-import { getDeletedNewsSlugs } from "@/lib/newsContent";
+import { getPublicContent, type AdminContentItem } from "@/lib/api";
+import { mergeNewsItems, type NewsDisplayItem } from "@/lib/newsContent";
+import { initialCampusCalendarContent } from "@/lib/campusCalendarContent";
+
+type TickerItem = {
+  id: string;
+  title: string;
+  date: string;
+  meta: string;
+  to: string;
+};
+
+function mapCalendarToTicker(items: AdminContentItem[]): TickerItem[] {
+  return [...items]
+    .filter((item) => item.is_visible && item.fields?.deleted !== true)
+    .sort((a, b) => {
+      const updatedA = new Date(a.updated_at || a.created_at).getTime() || 0;
+      const updatedB = new Date(b.updated_at || b.created_at).getTime() || 0;
+      if (updatedA !== updatedB) return updatedB - updatedA;
+      return (a.display_order || 9999) - (b.display_order || 9999);
+    })
+    .map((item) => {
+      const dateLabel = String(item.fields?.date || item.subtitle || "TBA");
+      const monthLabel = String(item.fields?.month || item.category || "");
+      const typeLabel = String(item.fields?.eventType || item.body || "event");
+      const formattedType = typeLabel.charAt(0).toUpperCase() + typeLabel.slice(1);
+      return {
+        id: item.id,
+        title: item.title,
+        date: dateLabel,
+        meta: [monthLabel, formattedType].filter(Boolean).join(" • "),
+        to: "/academics/calendar",
+      };
+    });
+}
 
 const NewsEventsHomeSection = () => {
-  const deletedSlugs = new Set(getDeletedNewsSlugs());
-  const activeEvents = schoolEvents.filter((item) => !deletedSlugs.has(item.id));
-  // Display exactly 2 featured events with images
-  const latestEvents = activeEvents.slice(0, 2);
-  const tickerEvents = activeEvents;
+  const [newsItems, setNewsItems] = useState<NewsDisplayItem[]>(() => mergeNewsItems([]));
+  const [tickerEvents, setTickerEvents] = useState<TickerItem[]>(() =>
+    mapCalendarToTicker(initialCampusCalendarContent)
+  );
+
+  useEffect(() => {
+    getPublicContent("news", 20)
+      .then((result) => {
+        if (result?.items) {
+          setNewsItems(mergeNewsItems(result.items).filter((item) => item.isVisible !== false));
+        }
+      })
+      .catch(() => undefined);
+
+    getPublicContent("campus_calendar", 500)
+      .then((result) => {
+        if (result?.items?.length) {
+          const mapped = mapCalendarToTicker(result.items);
+          if (mapped.length > 0) setTickerEvents(mapped);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  // Display exactly 2 featured news/events with images
+  const latestEvents =
+    newsItems.length > 0
+      ? newsItems.slice(0, 2)
+      : schoolEvents.slice(0, 2).map((item) => ({
+          id: item.id,
+          slug: item.id,
+          title: item.title,
+          summary: item.summary,
+          date: item.date,
+          dateValue: item.date,
+          category: item.category,
+          featuredImage: item.featuredImage,
+          galleryImages: [],
+          content: [],
+          isVisible: true,
+        }));
 
   return (
     <section className="py-8 lg:py-10 bg-white">
@@ -38,7 +109,7 @@ const NewsEventsHomeSection = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {latestEvents.map((item) => (
-                <Link key={item.id} to={`/news/${item.id}`} className="block h-full group">
+                <Link key={item.id} to={`/news/${item.slug || item.id}`} className="block h-full group">
                   <Card className="overflow-hidden border border-indian-green/20 hover:border-indian-green/40 hover:shadow-lg transition-all duration-300 flex flex-col h-full rounded-2xl group-hover:-translate-y-1 bg-white">
                     <div className="h-36 sm:h-38 overflow-hidden bg-muted relative">
                       <img 
@@ -92,15 +163,15 @@ const NewsEventsHomeSection = () => {
                 <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white to-transparent z-10 pointer-events-none" />
 
                 <div className="animate-ticker-up hover:[animation-play-state:paused] flex flex-col gap-2.5 p-3.5">
-                  {[...tickerEvents, ...tickerEvents, ...tickerEvents].map((e, i) => (
+                  {[...tickerEvents, ...tickerEvents].slice(0, 40).map((e, i) => (
                     <Link
                       key={`${e.id}-${i}`}
-                      to={`/news/${e.id}`}
+                      to={e.to}
                       className="bg-white border-l-4 border-indian-green rounded-xl p-3 shadow-xs hover:shadow-md transition-all block group shrink-0"
                     >
                       <div className="font-semibold text-school-brown text-xs sm:text-sm leading-snug group-hover:text-indian-green transition-colors">{e.title}</div>
                       <div className="text-[11px] text-indian-green mt-1 flex items-center gap-1.5 font-medium">
-                        <Calendar className="h-3 w-3" /> {e.date} • {e.category}
+                        <Calendar className="h-3 w-3" /> {e.date} • {e.meta}
                       </div>
                     </Link>
                   ))}
