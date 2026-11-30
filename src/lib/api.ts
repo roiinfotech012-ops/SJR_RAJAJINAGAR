@@ -487,22 +487,30 @@ function readStaticData(): StaticData {
   }
 }
 
-function saveToIndexedDb(data: StaticData) {
-  try {
-    if (typeof window === "undefined" || !window.indexedDB) return;
-    const req = window.indexedDB.open(idbDbName, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(idbStoreName)) {
-        db.createObjectStore(idbStoreName);
-      }
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      const tx = db.transaction(idbStoreName, "readwrite");
-      tx.objectStore(idbStoreName).put(data, staticDataKey);
-    };
-  } catch {}
+function saveToIndexedDb(data: StaticData): Promise<void> {
+  return new Promise((resolve) => {
+    try {
+      if (typeof window === "undefined" || !window.indexedDB) return resolve();
+      const req = window.indexedDB.open(idbDbName, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(idbStoreName)) {
+          db.createObjectStore(idbStoreName);
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction(idbStoreName, "readwrite");
+        tx.objectStore(idbStoreName).put(data, staticDataKey);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      };
+      req.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
 }
 
 function loadFromIndexedDb(): Promise<StaticData | null> {
@@ -538,14 +546,14 @@ const idbReady = typeof window !== "undefined"
     })
   : Promise.resolve();
 
-function writeStaticData(data: StaticData) {
+async function writeStaticData(data: StaticData) {
   memoryStaticData = data;
-  saveToIndexedDb(data);
   try {
     window.localStorage.setItem(staticDataKey, JSON.stringify(data));
   } catch {
     // localStorage quota exceeded (e.g. large PDF); IndexedDB + memoryStaticData persist it safely
   }
+  await saveToIndexedDb(data);
 }
 
 function requireStaticAdmin() {
@@ -1020,6 +1028,7 @@ export async function getPublicContent(type: AdminContentType, limit = 100) {
 export async function createContent(type: AdminContentType, payload: AdminContentPayload) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    await idbReady;
     const remote = await tryPhpApi<{ item: AdminContentItem }>(`/api/content.php?type=${encodeURIComponent(type)}`, {
       method: "POST",
       body: JSON.stringify(payload),
@@ -1029,7 +1038,7 @@ export async function createContent(type: AdminContentType, payload: AdminConten
     const data = readStaticData();
     const item = normalizeContentItem(type, payload);
     data.content[type] = [item, ...data.content[type]];
-    writeStaticData(data);
+    await writeStaticData(data);
     return { item };
   }
 
@@ -1042,6 +1051,7 @@ export async function createContent(type: AdminContentType, payload: AdminConten
 export async function updateContent(type: AdminContentType, id: string, payload: AdminContentPayload) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    await idbReady;
     const remote = await tryPhpApi<{ item: AdminContentItem }>(
       `/api/content.php?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`,
       {
@@ -1056,7 +1066,7 @@ export async function updateContent(type: AdminContentType, id: string, payload:
     if (!existing) throw new Error("Content item not found.");
     const item = normalizeContentItem(type, payload, existing);
     data.content[type] = data.content[type].map((candidate) => (candidate.id === id ? item : candidate));
-    writeStaticData(data);
+    await writeStaticData(data);
     return { item };
   }
 
@@ -1097,6 +1107,7 @@ export async function uploadDocumentFile(file: File): Promise<string> {
 export async function deleteContent(type: AdminContentType, id: string) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    await idbReady;
     const remote = await tryPhpApi<void>(`/api/content.php?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
@@ -1104,7 +1115,7 @@ export async function deleteContent(type: AdminContentType, id: string) {
 
     const data = readStaticData();
     data.content[type] = data.content[type].filter((item) => item.id !== id);
-    writeStaticData(data);
+    await writeStaticData(data);
     return;
   }
 

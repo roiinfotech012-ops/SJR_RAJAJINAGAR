@@ -55,6 +55,7 @@ import {
   mergeDisclosureItems,
   disclosureToPayload,
   markDisclosureDeleted,
+  unmarkDisclosureDeleted,
 } from "@/lib/disclosureContent";
 import {
   type BannerSlide,
@@ -3406,6 +3407,7 @@ function DisclosureFormPage({
 
     setIsSaving(true);
     try {
+      unmarkDisclosureDeleted(form.title);
       const payload = disclosureToPayload(
         {
           ...form,

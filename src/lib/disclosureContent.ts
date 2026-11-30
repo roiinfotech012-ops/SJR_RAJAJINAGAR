@@ -77,6 +77,14 @@ export const markDisclosureDeleted = (title: string) => {
   } catch {}
 };
 
+export const unmarkDisclosureDeleted = (title: string) => {
+  try {
+    const clean = title.trim().toLowerCase();
+    const next = getDeletedDisclosureTitles().filter((item) => item !== clean);
+    window.localStorage.setItem(deletedDisclosuresKey, JSON.stringify(next));
+  } catch {}
+};
+
 export const mergeDisclosureItems = (adminItems: AdminContentItem[] = []): MandatoryDocument[] => {
   const byTitle = new Map<string, MandatoryDocument>();
   const deletedTitles = new Set(getDeletedDisclosureTitles());
