@@ -24,7 +24,7 @@ try {
 } catch (e) {}
 
 const client = new Client({
-  host: process.env.PGHOST || process.env.DB_HOST || 'localhost',
+  host: process.env.PGHOST || process.env.DB_HOST || '127.0.0.1',
   port: Number(process.env.PGPORT) || 5432,
   database: process.env.PGDATABASE || 'sjrsr258_sjrpsraj',
   user: process.env.PGUSER || 'sjrsr258_sjrpsraj',
@@ -34,7 +34,7 @@ const client = new Client({
 
 async function initDatabase() {
   try {
-    console.log('Connecting to PostgreSQL database at 168.119.64.101:5432...');
+    console.log(`Connecting to PostgreSQL database at ${client.host}:${client.port}...`);
     await client.connect();
     console.log('CONNECTED TO sjrsr258_sjrpsraj!');
 

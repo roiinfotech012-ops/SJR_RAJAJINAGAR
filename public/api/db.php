@@ -7,7 +7,7 @@
 
 function OpenCon()
 {
-    $dbhost = getenv("PGHOST") ?: (getenv("DB_HOST") ?: "localhost");
+    $dbhost = getenv("PGHOST") ?: (getenv("DB_HOST") ?: "127.0.0.1");
     $dbport = getenv("PGPORT") ?: "5432";
     $dbuser = getenv("PGUSER") ?: "sjrsr258_sjrpsraj";
     $dbpass = getenv("PGPASSWORD") ?: "+7v#qvBj9Y*!L9-N&S";

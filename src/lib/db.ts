@@ -24,7 +24,7 @@ function createPool(): Pool {
         connectionTimeoutMillis: 10000,
       }
     : {
-        host: process.env.DB_HOST || process.env.PGHOST || "localhost",
+        host: process.env.DB_HOST || process.env.PGHOST || "127.0.0.1",
         port: parseInt(process.env.DB_PORT || process.env.PGPORT || "5432", 10),
         database: process.env.DB_NAME || process.env.PGDATABASE || "sjrsr258_sjrpsraj",
         user: process.env.DB_USER || process.env.PGUSER || "sjrsr258_sjrpsraj",

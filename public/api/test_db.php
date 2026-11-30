@@ -35,7 +35,7 @@ try {
     echo json_encode([
         'status' => 'success',
         'message' => 'PostgreSQL database connected successfully!',
-        'host' => getenv("PGHOST") ?: (getenv("DB_HOST") ?: "localhost"),
+        'host' => getenv("PGHOST") ?: (getenv("DB_HOST") ?: "127.0.0.1"),
         'port' => 5432,
         'database' => 'sjrsr258_sjrpsraj',
         'server_version' => $serverVersion,
