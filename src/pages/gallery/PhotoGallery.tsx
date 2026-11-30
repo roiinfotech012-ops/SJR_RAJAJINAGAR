@@ -28,7 +28,7 @@ const PhotoGallery = () => {
   const [adminPhotos, setAdminPhotos] = useState<Photo[] | null>(null);
 
   useEffect(() => {
-    getPublicContent("gallery")
+    getPublicContent("gallery", 500)
       .then((result) => {
         if (result && result.items && result.items.length > 0) {
           const sorted = [...result.items].sort(
