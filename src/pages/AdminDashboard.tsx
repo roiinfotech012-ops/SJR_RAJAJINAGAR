@@ -73,6 +73,7 @@ import {
   markLatestNewsDeleted,
   unmarkLatestNewsDeleted,
 } from "@/lib/latestNewsContent";
+import { campusCalendarMonthOrder, type CampusCalendarEventType } from "@/lib/campusCalendarContent";
 import { photos as frontendGalleryPhotos } from "@/pages/gallery/PhotoGallery";
 import { videos as frontendGalleryVideos } from "@/pages/gallery/VideoGallery";
 import sjreLogo from "@/assets/sjre.png";
@@ -141,8 +142,10 @@ type Section =
   | "banner-add"
   | "banner-list"
   | "latest-news-add"
-  | "latest-news-list";
-type NavGroupId = "enquiries" | "news" | "events" | "gallery" | "testimonials" | "teachers" | "disclosures" | "banners" | "latest-news";
+  | "latest-news-list"
+  | "campus-calendar-add"
+  | "campus-calendar-list";
+type NavGroupId = "enquiries" | "news" | "events" | "gallery" | "testimonials" | "teachers" | "disclosures" | "banners" | "latest-news" | "campus-calendar";
 
 const sourceLabels: Record<EnquirySource, string> = { home: "Home", contact: "Contact" };
 const contentLabels: Record<AdminContentType, string> = {
@@ -155,6 +158,7 @@ const contentLabels: Record<AdminContentType, string> = {
   disclosure: "Mandatory Disclosure",
   banner: "Banner",
   latest_news: "Latest News",
+  campus_calendar: "Campus Calendar",
   gallery_category: "Gallery Category",
   video_category: "Video Category",
 };
@@ -218,6 +222,8 @@ const sectionFromAdminPath = (pathname: string): Section => {
   if (pathname.startsWith("/admin/banners")) return "banner-list";
   if (pathname.startsWith("/admin/latest-news/add")) return "latest-news-add";
   if (pathname.startsWith("/admin/latest-news")) return "latest-news-list";
+  if (pathname.startsWith("/admin/campus-calendar/add")) return "campus-calendar-add";
+  if (pathname.startsWith("/admin/campus-calendar")) return "campus-calendar-list";
   return "dashboard";
 };
 
@@ -244,6 +250,8 @@ const adminPathForSection = (section: Section) => {
   if (section === "banner-list") return "/admin/banners";
   if (section === "latest-news-add") return "/admin/latest-news/add";
   if (section === "latest-news-list") return "/admin/latest-news";
+  if (section === "campus-calendar-add") return "/admin/campus-calendar/add";
+  if (section === "campus-calendar-list") return "/admin/campus-calendar";
   return "/admin";
 };
 
@@ -257,6 +265,7 @@ const groupForSection = (section: Section): NavGroupId | null => {
   if (section === "disclosure-add" || section === "disclosure-edit" || section === "disclosure-list") return "disclosures";
   if (section === "banner-add" || section === "banner-list") return "banners";
   if (section === "latest-news-add" || section === "latest-news-list") return "latest-news";
+  if (section === "campus-calendar-add" || section === "campus-calendar-list") return "campus-calendar";
   return null;
 };
 
@@ -367,6 +376,8 @@ const titleForSection = (section: Section) =>
     "banner-list": "View Banners",
     "latest-news-add": "Add Latest News",
     "latest-news-list": "View Latest News",
+    "campus-calendar-add": "Add Campus Calendar Event",
+    "campus-calendar-list": "Campus Calendar",
   }[section]);
 
 function NavButton({ active, icon: Icon, label, onClick, nested = false }: { active: boolean; icon: LucideIcon; label: string; onClick: () => void; nested?: boolean }) {
@@ -4176,6 +4187,359 @@ function LatestNewsFormPage({
   );
 }
 
+function CampusCalendarViewPage({
+  onAdd,
+  onEdit,
+}: {
+  onAdd: () => void;
+  onEdit: (item: AdminContentItem) => void;
+}) {
+  const { toast } = useToast();
+  const [items, setItems] = useState<AdminContentItem[]>([]);
+  const [search, setSearch] = useState("");
+  const [monthFilter, setMonthFilter] = useState("all");
+
+  const load = useCallback(async () => {
+    try {
+      const result = await getContent("campus_calendar");
+      setItems(result.items);
+    } catch (error) {
+      toast({
+        title: "Unable to load campus calendar",
+        description: error instanceof Error ? error.message : "Check API/database configuration.",
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const months = useMemo(() => {
+    const existing = new Set(items.map((item) => String(item.fields?.month || item.category || "").trim()).filter(Boolean));
+    const known = campusCalendarMonthOrder.filter((m) => existing.has(m));
+    const extra = Array.from(existing).filter((m) => !campusCalendarMonthOrder.includes(m));
+    return [...known, ...extra];
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return items.filter((item) => {
+      const month = String(item.fields?.month || item.category || "").trim();
+      if (monthFilter !== "all" && month !== monthFilter) return false;
+      if (!needle) return true;
+      return `${item.title} ${item.subtitle} ${month} ${item.fields?.eventType || item.body}`.toLowerCase().includes(needle);
+    });
+  }, [items, monthFilter, search]);
+
+  const remove = async (item: AdminContentItem) => {
+    if (!window.confirm(`Delete "${item.title}" from Campus Calendar?`)) return;
+    try {
+      await deleteContent("campus_calendar", item.id);
+      await load();
+      toast({ title: "Calendar event deleted" });
+    } catch (error) {
+      toast({
+        title: "Unable to delete calendar event",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-[26px] font-bold text-[#4a2b22]">Campus Calendar</h1>
+          <p className="mt-1 text-sm text-[#6e4a3b]">Add, edit, or remove academic calendar dates, exams, holidays, and school events.</p>
+        </div>
+        <Button onClick={onAdd} className="bg-[#137a49] hover:bg-[#0f663d]">
+          <Plus className="mr-2 h-4 w-4" />
+          Add Calendar Event
+        </Button>
+      </div>
+
+      <div className="mb-6 grid gap-3 rounded-2xl border border-[#e5ded4] bg-white p-4 shadow-sm md:grid-cols-3">
+        <div className="relative md:col-span-2">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-[#6e4a3b]" />
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by event title, date, or type..."
+            className="pl-9"
+          />
+        </div>
+        <Select value={monthFilter} onValueChange={setMonthFilter}>
+          <SelectTrigger>
+            <SelectValue placeholder="All Months" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Months ({items.length})</SelectItem>
+            {months.map((month) => (
+              <SelectItem key={month} value={month}>
+                {month}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-[#e5ded4] bg-white shadow-sm">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-[#faf8f5]">
+              <TableHead>Month</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Event Title</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filtered.map((item) => {
+              const month = String(item.fields?.month || item.category || "General");
+              const date = String(item.fields?.date || item.subtitle || "TBA");
+              const eventType = String(item.fields?.eventType || item.body || "event");
+              const tentative = Boolean(item.fields?.tentative);
+              return (
+                <TableRow key={item.id}>
+                  <TableCell className="font-medium text-[#3b241d]">{month}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm text-[#6e4a3b]">{date}</TableCell>
+                  <TableCell className="font-semibold text-[#3b241d]">
+                    {item.title}
+                    {tentative && (
+                      <Badge variant="outline" className="ml-2 border-amber-300 bg-amber-50 text-amber-800 text-[10px]">
+                        Tentative
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="capitalize border-[#137a49]/30 bg-[#137a49]/5 text-[#137a49]">
+                      {eventType}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={item.is_visible ? "border-green-200 bg-green-50 text-green-700" : "border-slate-200 bg-slate-100 text-slate-600"}>
+                      {item.is_visible ? "Published" : "Draft"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="inline-flex items-center gap-2">
+                      <Button variant="outline" size="sm" onClick={() => onEdit(item)}>
+                        <Pencil className="mr-1 h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button variant="destructive" size="sm" onClick={() => remove(item)}>
+                        <Trash2 className="mr-1 h-3.5 w-3.5" />
+                        Delete
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {filtered.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="py-10 text-center text-sm text-[#6e4a3b]">
+                  No calendar events found.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+function CampusCalendarFormPage({
+  editing,
+  onCancel,
+  onSaved,
+}: {
+  editing: AdminContentItem | null;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const { toast } = useToast();
+  const [month, setMonth] = useState(
+    String(editing?.fields?.month || editing?.category || campusCalendarMonthOrder[0])
+  );
+  const [date, setDate] = useState(String(editing?.fields?.date || editing?.subtitle || ""));
+  const [title, setTitle] = useState(editing?.title || "");
+  const [eventType, setEventType] = useState<CampusCalendarEventType>(
+    (String(editing?.fields?.eventType || editing?.body || "event") as CampusCalendarEventType) || "event"
+  );
+  const [tentative, setTentative] = useState(Boolean(editing?.fields?.tentative));
+  const [isVisible, setIsVisible] = useState(editing ? editing.is_visible : true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    setMonth(String(editing?.fields?.month || editing?.category || campusCalendarMonthOrder[0]));
+    setDate(String(editing?.fields?.date || editing?.subtitle || ""));
+    setTitle(editing?.title || "");
+    setEventType((String(editing?.fields?.eventType || editing?.body || "event") as CampusCalendarEventType) || "event");
+    setTentative(Boolean(editing?.fields?.tentative));
+    setIsVisible(editing ? editing.is_visible : true);
+  }, [editing]);
+
+  const save = async () => {
+    if (!month.trim() || !date.trim() || !title.trim()) {
+      toast({
+        title: "Missing required fields",
+        description: "Please provide the month, date, and event title.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const payload: AdminContentPayload = {
+        id: editing?.id,
+        title: title.trim(),
+        subtitle: date.trim(),
+        body: eventType,
+        image_url: "",
+        category: month.trim(),
+        published_at: editing?.published_at || new Date().toISOString(),
+        is_visible: isVisible,
+        display_order: editing?.display_order || 999,
+        fields: {
+          month: month.trim(),
+          date: date.trim(),
+          eventType,
+          tentative,
+        },
+      };
+
+      if (editing) {
+        await updateContent("campus_calendar", editing.id, payload);
+        toast({ title: "Calendar event updated" });
+      } else {
+        await createContent("campus_calendar", payload);
+        toast({ title: "Calendar event added" });
+      }
+      onSaved();
+    } catch (error) {
+      toast({
+        title: "Unable to save calendar event",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-7 flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-[26px] font-bold text-[#4a2b22]">
+            {editing ? "Edit Campus Calendar Event" : "Add Campus Calendar Event"}
+          </h1>
+          <p className="mt-1 text-sm text-[#6e4a3b]">
+            Changes saved here update the public Academic / Campus Calendar page.
+          </p>
+        </div>
+        <Button variant="outline" onClick={onCancel}>
+          Back to Calendar
+        </Button>
+      </div>
+
+      <div className="max-w-3xl space-y-6 rounded-2xl border border-[#e5ded4] bg-white p-6 shadow-sm">
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="cal-month">Month</Label>
+            <Input
+              id="cal-month"
+              list="cal-month-options"
+              value={month}
+              onChange={(event) => setMonth(event.target.value)}
+              placeholder="e.g., June 2026"
+            />
+            <datalist id="cal-month-options">
+              {campusCalendarMonthOrder.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cal-date">Date</Label>
+            <Input
+              id="cal-date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+              placeholder="e.g., 15 Aug or 13–14 Feb"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="cal-title">Event Title</Label>
+          <Input
+            id="cal-title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="e.g., Independence Day Celebration"
+          />
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="cal-type">Event Type</Label>
+            <Select value={eventType} onValueChange={(value) => setEventType(value as CampusCalendarEventType)}>
+              <SelectTrigger id="cal-type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="event">Event</SelectItem>
+                <SelectItem value="exam">Exam</SelectItem>
+                <SelectItem value="holiday">Holiday</SelectItem>
+                <SelectItem value="celebration">Celebration</SelectItem>
+                <SelectItem value="orientation">Orientation</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col justify-end gap-3 pb-1">
+            <label className="flex items-center gap-2 text-sm text-[#3b241d]">
+              <input
+                type="checkbox"
+                checked={tentative}
+                onChange={(event) => setTentative(event.target.checked)}
+                className="h-4 w-4 accent-[#137a49]"
+              />
+              Mark as Tentative
+            </label>
+            <label className="flex items-center gap-2 text-sm text-[#3b241d]">
+              <input
+                type="checkbox"
+                checked={isVisible}
+                onChange={(event) => setIsVisible(event.target.checked)}
+                className="h-4 w-4 accent-[#137a49]"
+              />
+              Published (Visible on Website)
+            </label>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 pt-2">
+          <Button className="bg-[#137a49] hover:bg-[#0f663d]" disabled={isSaving} onClick={save}>
+            {editing ? "Save Changes" : "Add Calendar Event"}
+          </Button>
+          <Button variant="outline" onClick={onCancel} disabled={isSaving}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const AdminDashboard = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -4189,6 +4553,7 @@ const AdminDashboard = () => {
   const [editingDisclosure, setEditingDisclosure] = useState<MandatoryDocument | null>(null);
   const [editingBanner, setEditingBanner] = useState<BannerSlide | null>(null);
   const [editingLatestNews, setEditingLatestNews] = useState<LatestNewsItem | null>(null);
+  const [editingCalendarItem, setEditingCalendarItem] = useState<AdminContentItem | null>(null);
   const [teacherOrderDirty, setTeacherOrderDirty] = useState(false);
   const [openGroup, setOpenGroup] = useState<NavGroupId | null>(() => groupForSection(sectionFromAdminPath(location.pathname)));
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -4211,6 +4576,7 @@ const AdminDashboard = () => {
     if (nextSection !== "disclosure-add") setEditingDisclosure(null);
     if (nextSection !== "banner-add") setEditingBanner(null);
     if (nextSection !== "latest-news-add") setEditingLatestNews(null);
+    if (nextSection !== "campus-calendar-add") setEditingCalendarItem(null);
   }, [location.pathname]);
 
   const logout = async () => {
@@ -4231,6 +4597,7 @@ const AdminDashboard = () => {
     if (next !== "disclosure-add") setEditingDisclosure(null);
     if (next !== "banner-add") setEditingBanner(null);
     if (next !== "latest-news-add") setEditingLatestNews(null);
+    if (next !== "campus-calendar-add") setEditingCalendarItem(null);
     setSection(next);
     setMobileOpen(false);
     navigate(adminPathForSection(next));
@@ -4277,6 +4644,12 @@ const AdminDashboard = () => {
     setSection("latest-news-add");
     setMobileOpen(false);
     navigate("/admin/latest-news/add");
+  };
+  const editCalendarItem = (item: AdminContentItem) => {
+    setEditingCalendarItem(item);
+    setSection("campus-calendar-add");
+    setMobileOpen(false);
+    navigate("/admin/campus-calendar/add");
   };
   const toggleGroup = (group: NavGroupId) => setOpenGroup((current) => current === group ? null : group);
   const isActive = (...sections: Section[]) => sections.includes(section);
@@ -4327,6 +4700,10 @@ const AdminDashboard = () => {
               <NavButton nested active={section === "disclosure-add"} icon={FilePlus} label="Add Document" onClick={() => { setEditingDisclosure(null); go("disclosure-add"); }} />
               <NavButton nested active={isActive("disclosure-list", "disclosure-edit")} icon={FileText} label="View Documents" onClick={() => go("disclosure-list")} />
             </NavGroup>
+            <NavGroup id="campus-calendar" icon={CalendarDays} label="Campus Calendar" active={isActive("campus-calendar-add", "campus-calendar-list")} open={openGroup === "campus-calendar"} onToggle={toggleGroup}>
+              <NavButton nested active={section === "campus-calendar-add"} icon={FilePlus} label="Add Calendar Event" onClick={() => { setEditingCalendarItem(null); go("campus-calendar-add"); }} />
+              <NavButton nested active={section === "campus-calendar-list"} icon={CalendarDays} label="View Campus Calendar" onClick={() => go("campus-calendar-list")} />
+            </NavGroup>
           </nav>
           <div className="shrink-0 border-t border-[#e8e0d7] bg-[#f1eee9] p-2.5">
             <div className="flex items-center gap-2.5 rounded-lg border border-[#e8e0d7] bg-white p-2.5">
@@ -4366,6 +4743,8 @@ const AdminDashboard = () => {
             {section === "banner-add" && <BannerFormPage editing={editingBanner} onCancel={() => { setEditingBanner(null); go("banner-list"); }} onSaved={() => { setEditingBanner(null); go("banner-list"); }} />}
             {section === "latest-news-list" && <LatestNewsViewPage onAdd={() => { setEditingLatestNews(null); go("latest-news-add"); }} onEdit={editLatestNews} />}
             {section === "latest-news-add" && <LatestNewsFormPage editing={editingLatestNews} onCancel={() => { setEditingLatestNews(null); go("latest-news-list"); }} onSaved={() => { setEditingLatestNews(null); go("latest-news-list"); }} />}
+            {section === "campus-calendar-list" && <CampusCalendarViewPage onAdd={() => { setEditingCalendarItem(null); go("campus-calendar-add"); }} onEdit={editCalendarItem} />}
+            {section === "campus-calendar-add" && <CampusCalendarFormPage editing={editingCalendarItem} onCancel={() => { setEditingCalendarItem(null); go("campus-calendar-list"); }} onSaved={() => { setEditingCalendarItem(null); go("campus-calendar-list"); }} />}
           </div>
         </main>
       </div>

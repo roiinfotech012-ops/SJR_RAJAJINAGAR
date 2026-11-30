@@ -13,6 +13,7 @@ import { staffMembers } from "@/data/staff";
 import { mandatoryDocuments } from "@/data/disclosures";
 import { defaultBannerSlides } from "@/lib/bannerContent";
 import { defaultLatestNewsItems } from "@/lib/latestNewsContent";
+import { initialCampusCalendarContent } from "@/lib/campusCalendarContent";
 
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
 export type EnquirySource = "home" | "contact";
@@ -445,6 +446,7 @@ const emptyStaticData = (): StaticData => ({
     disclosure: initialDisclosureContent,
     banner: initialBannerContent,
     latest_news: initialLatestNewsContent,
+    campus_calendar: initialCampusCalendarContent,
     gallery_category: [],
     video_category: [],
   },
@@ -475,6 +477,7 @@ function readStaticData(): StaticData {
         disclosure: Array.isArray(parsed.content?.disclosure) && parsed.content.disclosure.length > 0 ? parsed.content.disclosure : initialDisclosureContent,
         banner: Array.isArray(parsed.content?.banner) && parsed.content.banner.length > 0 ? parsed.content.banner : initialBannerContent,
         latest_news: Array.isArray(parsed.content?.latest_news) && parsed.content.latest_news.length > 0 ? parsed.content.latest_news : initialLatestNewsContent,
+        campus_calendar: Array.isArray(parsed.content?.campus_calendar) && parsed.content.campus_calendar.length > 0 ? parsed.content.campus_calendar : initialCampusCalendarContent,
         gallery_category: Array.isArray(parsed.content?.gallery_category) ? parsed.content.gallery_category : [],
         video_category: Array.isArray(parsed.content?.video_category) ? parsed.content.video_category : [],
       },
@@ -665,6 +668,7 @@ export type AdminContentType =
   | "disclosure"
   | "banner"
   | "latest_news"
+  | "campus_calendar"
   | "gallery_category"
   | "video_category";
 
@@ -991,7 +995,8 @@ export async function deleteEnquiry(id: string) {
 
 function mergeSeededRemoteItems(
   initialItems: AdminContentItem[],
-  remoteItems: AdminContentItem[]
+  remoteItems: AdminContentItem[],
+  sortByDisplayOrder = false
 ): AdminContentItem[] {
   const byId = new Map<string, AdminContentItem>();
   initialItems.forEach((item) => byId.set(item.id, item));
@@ -999,6 +1004,11 @@ function mergeSeededRemoteItems(
   return Array.from(byId.values())
     .filter((item) => item.fields?.deleted !== true)
     .sort((a, b) => {
+      if (sortByDisplayOrder) {
+        const orderA = a.display_order || 9999;
+        const orderB = b.display_order || 9999;
+        if (orderA !== orderB) return orderA - orderB;
+      }
       const createdA = new Date(a.created_at).getTime() || 0;
       const createdB = new Date(b.created_at).getTime() || 0;
       if (createdA !== createdB) return createdB - createdA;
@@ -1017,6 +1027,9 @@ export async function getContent(type: AdminContentType) {
       }
       if (type === "video") {
         return { items: mergeSeededRemoteItems(initialVideoContent, remote.data.items) };
+      }
+      if (type === "campus_calendar") {
+        return { items: mergeSeededRemoteItems(initialCampusCalendarContent, remote.data.items, true) };
       }
       return { items: remote.data.items };
     }
@@ -1043,12 +1056,21 @@ export async function getPublicContent(type: AdminContentType, limit = 100) {
       `/api/content.php?type=${encodeURIComponent(type)}&limit=${limit}&only_visible=1`
     );
     if (remote.ok) {
-      if (type === "gallery" || type === "video") {
+      if (type === "gallery" || type === "video" || type === "campus_calendar") {
         const allRemote = await tryPhpApi<{ items: AdminContentItem[] }>(
           `/api/content.php?type=${encodeURIComponent(type)}&limit=500`
         );
-        const seedItems = type === "gallery" ? initialGalleryContent : initialVideoContent;
-        const merged = mergeSeededRemoteItems(seedItems, allRemote.ok ? allRemote.data.items : remote.data.items);
+        const seedItems =
+          type === "gallery"
+            ? initialGalleryContent
+            : type === "video"
+            ? initialVideoContent
+            : initialCampusCalendarContent;
+        const merged = mergeSeededRemoteItems(
+          seedItems,
+          allRemote.ok ? allRemote.data.items : remote.data.items,
+          type === "campus_calendar"
+        );
         return { items: merged.filter((item) => item.is_visible !== false).slice(0, limit) };
       }
       return { items: remote.data.items };
@@ -1145,7 +1167,8 @@ export async function deleteContent(type: AdminContentType, id: string) {
     await idbReady;
     const isSeededGallery = type === "gallery" && initialGalleryContent.some((g) => g.id === id);
     const isSeededVideo = type === "video" && initialVideoContent.some((v) => v.id === id);
-    if (isSeededGallery || isSeededVideo) {
+    const isSeededCalendar = type === "campus_calendar" && initialCampusCalendarContent.some((c) => c.id === id);
+    if (isSeededGallery || isSeededVideo || isSeededCalendar) {
       const remoteMark = await tryPhpApi<void>(`/api/content.php?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`, {
         method: "POST",
         body: JSON.stringify({ id, title: id, is_visible: false, fields: { deleted: true } }),
