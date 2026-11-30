@@ -109,12 +109,12 @@ export const mergeEventItems = (adminEvents: AdminContentItem[] = []) => {
   return Array.from(byTitle.values())
     .filter((item) => item.adminItem?.fields?.deleted !== true && !deletedTitles.has(item.title.toLowerCase()))
     .sort((a, b) => {
-      const aCreated = a.adminItem?.updated_at || a.adminItem?.created_at ? new Date(a.adminItem.updated_at || a.adminItem.created_at).getTime() : 0;
-      const bCreated = b.adminItem?.updated_at || b.adminItem?.created_at ? new Date(b.adminItem.updated_at || b.adminItem.created_at).getTime() : 0;
-      if (aCreated && bCreated && aCreated !== bCreated) return bCreated - aCreated;
-      if (aCreated && !bCreated) return -1;
-      if (!aCreated && bCreated) return 1;
-      return new Date(b.dateValue).getTime() - new Date(a.dateValue).getTime();
+      const timeA = new Date(a.dateValue).getTime() || 0;
+      const timeB = new Date(b.dateValue).getTime() || 0;
+      if (timeA !== timeB) return timeB - timeA;
+      const aUpdated = a.adminItem?.updated_at || a.adminItem?.created_at ? new Date(a.adminItem.updated_at || a.adminItem.created_at).getTime() : 0;
+      const bUpdated = b.adminItem?.updated_at || b.adminItem?.created_at ? new Date(b.adminItem.updated_at || b.adminItem.created_at).getTime() : 0;
+      return bUpdated - aUpdated;
     });
 };
 

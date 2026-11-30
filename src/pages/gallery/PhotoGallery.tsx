@@ -31,11 +31,15 @@ const PhotoGallery = () => {
     getPublicContent("gallery", 500)
       .then((result) => {
         if (result && result.items && result.items.length > 0) {
-          const sorted = [...result.items].sort(
-            (a, b) =>
-              new Date(b.updated_at || b.created_at).getTime() -
-              new Date(a.updated_at || a.created_at).getTime()
-          );
+          const sorted = [...result.items].sort((a, b) => {
+            const dateA = new Date(a.published_at || a.updated_at || a.created_at).getTime() || 0;
+            const dateB = new Date(b.published_at || b.updated_at || b.created_at).getTime() || 0;
+            if (dateA !== dateB) return dateB - dateA;
+            return (
+              (new Date(b.updated_at || b.created_at).getTime() || 0) -
+              (new Date(a.updated_at || a.created_at).getTime() || 0)
+            );
+          });
           setAdminPhotos(
             sorted.map((item) => ({
               title: item.title,

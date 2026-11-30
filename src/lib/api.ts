@@ -567,12 +567,12 @@ function visibleContent(items: AdminContentItem[], limit: number) {
   return items
     .filter((item) => item.is_visible)
     .sort((a, b) => {
+      const dateA = new Date(a.published_at || a.updated_at || a.created_at).getTime() || 0;
+      const dateB = new Date(b.published_at || b.updated_at || b.created_at).getTime() || 0;
+      if (dateA !== dateB) return dateB - dateA;
       const updatedA = new Date(a.updated_at || a.created_at).getTime() || 0;
       const updatedB = new Date(b.updated_at || b.created_at).getTime() || 0;
       if (updatedA !== updatedB) return updatedB - updatedA;
-      const timeA = new Date(a.published_at || a.created_at).getTime() || 0;
-      const timeB = new Date(b.published_at || b.created_at).getTime() || 0;
-      if (timeA !== timeB) return timeB - timeA;
       return (a.display_order || 0) - (b.display_order || 0);
     })
     .slice(0, limit);
@@ -1009,6 +1009,9 @@ function mergeSeededRemoteItems(
         const orderB = b.display_order || 9999;
         if (orderA !== orderB) return orderA - orderB;
       }
+      const dateA = new Date(a.published_at || a.updated_at || a.created_at).getTime() || 0;
+      const dateB = new Date(b.published_at || b.updated_at || b.created_at).getTime() || 0;
+      if (dateA !== dateB) return dateB - dateA;
       const updatedA = new Date(a.updated_at || a.created_at).getTime() || 0;
       const updatedB = new Date(b.updated_at || b.created_at).getTime() || 0;
       if (updatedA !== updatedB) return updatedB - updatedA;
@@ -1035,6 +1038,9 @@ export async function getContent(type: AdminContentType) {
     }
 
     const items = [...readStaticData().content[type]].sort((a, b) => {
+      const dateA = new Date(a.published_at || a.updated_at || a.created_at).getTime() || 0;
+      const dateB = new Date(b.published_at || b.updated_at || b.created_at).getTime() || 0;
+      if (dateA !== dateB) return dateB - dateA;
       const updatedA = new Date(a.updated_at || a.created_at).getTime() || 0;
       const updatedB = new Date(b.updated_at || b.created_at).getTime() || 0;
       if (updatedA !== updatedB) return updatedB - updatedA;
