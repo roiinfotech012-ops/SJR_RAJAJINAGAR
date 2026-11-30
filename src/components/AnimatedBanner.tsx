@@ -69,10 +69,10 @@ const AnimatedBanner = () => {
                 (e.currentTarget as HTMLImageElement).src = "/placeholder.svg";
               }}
             />
-            {/* Layered overlays for maximum contrast and crystal-clear text readability */}
-            <div className="absolute inset-0 bg-black/45" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/80 via-55% to-black/35" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/55" />
+            {/* Layered green overlays matching school branding with clear text contrast */}
+            <div className="absolute inset-0 bg-[#0d4d2c]/45" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#09351e]/85 via-[#137a49]/65 via-55% to-[#0d4d2c]/35" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#072917]/80 via-transparent to-[#0d4d2c]/40" />
             {/* Subtle pattern */}
             <div
               aria-hidden
@@ -148,9 +148,9 @@ const AnimatedBanner = () => {
               </div>
             </div>
 
-            {/* Right: stats card with exact reference glass opacity */}
+            {/* Right: stats card with lighter transparent glass */}
             <div className="hidden lg:block lg:col-span-5">
-              <div className="relative rounded-3xl bg-white/10 backdrop-blur-xl border border-white/20 p-6 sm:p-7 shadow-2xl">
+              <div className="relative rounded-3xl bg-black/15 backdrop-blur-sm border border-white/20 p-6 sm:p-7 shadow-xl">
                 <div className="flex items-center justify-between mb-5">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80">
@@ -169,7 +169,7 @@ const AnimatedBanner = () => {
                   {stats.map((stat, i) => (
                     <div
                       key={i}
-                      className="group relative rounded-2xl bg-white/10 border border-white/15 p-4 sm:p-5 backdrop-blur-sm transition-all duration-300 hover:bg-white/15 hover:-translate-y-1"
+                      className="group relative rounded-2xl bg-white/5 border border-white/15 p-4 sm:p-5 backdrop-blur-[2px] transition-all duration-300 hover:bg-white/15 hover:-translate-y-1"
                     >
                       <stat.icon className="h-5 w-5 sm:h-6 sm:w-6 text-saffron-orange mb-2 group-hover:scale-110 transition-transform" />
                       <div className="text-2xl sm:text-3xl font-bold text-white leading-none tracking-tight">
