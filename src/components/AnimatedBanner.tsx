@@ -70,7 +70,10 @@ const AnimatedBanner = () => {
               }}
             />
             {/* Uniform subtle green overlay across the full banner image */}
-            <div className="absolute inset-0 bg-[#0b4628]/50" />
+            <div
+              className="absolute inset-0"
+              style={{ backgroundColor: "rgba(11, 70, 40, 0.5)" }}
+            />
             {/* Subtle pattern */}
             <div
               aria-hidden
