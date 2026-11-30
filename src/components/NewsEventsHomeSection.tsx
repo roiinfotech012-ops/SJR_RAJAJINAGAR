@@ -5,8 +5,18 @@ import { Link } from "react-router-dom";
 import { Calendar, ChevronRight, Newspaper } from "lucide-react";
 import { schoolEvents } from "@/data/events";
 import { getPublicContent, type AdminContentItem } from "@/lib/api";
-import { mergeNewsItems, normalizeSafeImage, type NewsDisplayItem } from "@/lib/newsContent";
+import { getDeletedNewsSlugs, normalizeSafeImage } from "@/lib/newsContent";
 import { initialCampusCalendarContent } from "@/lib/campusCalendarContent";
+
+type FeaturedNewsCard = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  date: string;
+  category: string;
+  image: string;
+};
 
 type TickerItem = {
   id: string;
@@ -40,8 +50,50 @@ function mapCalendarToTicker(items: AdminContentItem[]): TickerItem[] {
     });
 }
 
+function buildFeaturedCards(adminItems: AdminContentItem[] = []): FeaturedNewsCard[] {
+  const deletedSlugs = new Set(getDeletedNewsSlugs());
+  const defaultCards: FeaturedNewsCard[] = schoolEvents
+    .filter((item) => !deletedSlugs.has(item.id))
+    .map((item) => ({
+      id: item.id,
+      slug: item.id,
+      title: item.title,
+      summary: item.summary,
+      date: item.date,
+      category: item.category,
+      image: normalizeSafeImage(item.featuredImage),
+    }));
+
+  const adminCards: FeaturedNewsCard[] = [...adminItems]
+    .filter((item) => item.is_visible && item.fields?.deleted !== true)
+    .sort((a, b) => {
+      const dateA = new Date(a.published_at || a.updated_at || a.created_at).getTime() || 0;
+      const dateB = new Date(b.published_at || b.updated_at || b.created_at).getTime() || 0;
+      if (dateA !== dateB) return dateB - dateA;
+      return (new Date(b.updated_at || b.created_at).getTime() || 0) - (new Date(a.updated_at || a.created_at).getTime() || 0);
+    })
+    .map((item) => {
+      const slug = typeof item.fields?.slug === "string" && item.fields.slug ? item.fields.slug : item.id;
+      const dateLabel = item.published_at
+        ? new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(item.published_at))
+        : "";
+      return {
+        id: item.id,
+        slug,
+        title: item.title,
+        summary: item.subtitle || item.body || "",
+        date: dateLabel,
+        category: item.category || "Campus Life",
+        image: normalizeSafeImage(item.image_url),
+      };
+    });
+
+  const adminTitleSet = new Set(adminCards.map((c) => c.title.toLowerCase().trim()));
+  return [...adminCards, ...defaultCards.filter((c) => !adminTitleSet.has(c.title.toLowerCase().trim()))];
+}
+
 const NewsEventsHomeSection = () => {
-  const [newsItems, setNewsItems] = useState<NewsDisplayItem[]>(() => mergeNewsItems([]));
+  const [featuredCards, setFeaturedCards] = useState<FeaturedNewsCard[]>(() => buildFeaturedCards([]));
   const [tickerEvents, setTickerEvents] = useState<TickerItem[]>(() =>
     mapCalendarToTicker(initialCampusCalendarContent)
   );
@@ -49,8 +101,8 @@ const NewsEventsHomeSection = () => {
   useEffect(() => {
     getPublicContent("news", 20)
       .then((result) => {
-        if (result?.items) {
-          setNewsItems(mergeNewsItems(result.items).filter((item) => item.isVisible !== false));
+        if (result?.items?.length) {
+          setFeaturedCards(buildFeaturedCards(result.items));
         }
       })
       .catch(() => undefined);
@@ -66,26 +118,7 @@ const NewsEventsHomeSection = () => {
   }, []);
 
   // Display exactly 2 featured news/events with images
-  const latestEvents =
-    newsItems.length > 0
-      ? newsItems.slice(0, 2).map((item) => ({
-          id: item.key,
-          slug: item.slug,
-          title: item.title,
-          summary: item.summary,
-          date: item.date,
-          category: item.adminItem?.category || "Campus Life",
-          image: item.image,
-        }))
-      : schoolEvents.slice(0, 2).map((item) => ({
-          id: item.id,
-          slug: item.id,
-          title: item.title,
-          summary: item.summary,
-          date: item.date,
-          category: item.category,
-          image: normalizeSafeImage(item.featuredImage),
-        }));
+  const latestEvents = featuredCards.slice(0, 2);
 
   return (
     <section className="py-8 lg:py-10 bg-white">
