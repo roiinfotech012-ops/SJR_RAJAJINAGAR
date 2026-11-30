@@ -983,6 +983,9 @@ function NewsDetailsManager({ onAdd, onEdit }: { onAdd: () => void; onEdit: (ite
     try {
       if (item.adminItem) {
         await deleteContent("news", item.adminItem.id);
+      } else {
+        const payload = newsDisplayToPayload({ ...item, isVisible: false });
+        await createContent("news", { ...payload, is_visible: false, fields: { ...payload.fields, deleted: true } });
       }
       markNewsSlugDeleted(item.slug);
       await load();
@@ -1349,6 +1352,9 @@ function EventDetailsManager({ onAdd, onEdit }: { onAdd: () => void; onEdit: (it
     try {
       if (item.adminItem) {
         await deleteContent("event", item.adminItem.id);
+      } else {
+        const payload = eventDisplayToPayload({ ...item, isVisible: false });
+        await createContent("event", { ...payload, is_visible: false, fields: { ...payload.fields, deleted: true } });
       }
       markEventTitleDeleted(item.title);
       await load();
@@ -2441,6 +2447,9 @@ function TestimonialsListPage({
     try {
       if (item.adminItem) {
         await deleteContent("testimonial", item.adminItem.id);
+      } else {
+        const payload = testimonialDisplayToPayload({ ...item, isVisible: false });
+        await createContent("testimonial", { ...payload, is_visible: false, fields: { ...payload.fields, deleted: true } });
       }
       markTestimonialDeleted(item.name);
       await load();

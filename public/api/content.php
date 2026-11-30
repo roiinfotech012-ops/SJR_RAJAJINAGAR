@@ -3,6 +3,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Cache-Control: no-store, no-cache, must-revalidate');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -55,7 +56,7 @@ try {
         if ($onlyVisible) {
             $sql .= " AND is_visible = TRUE ";
         }
-        $sql .= " ORDER BY created_at DESC, display_order ASC LIMIT :limit ";
+        $sql .= " ORDER BY updated_at DESC, created_at DESC, display_order ASC LIMIT :limit ";
 
         $stmt = $conn->prepare($sql);
         $stmt->bindValue(':type', $type, PDO::PARAM_STR);
@@ -119,7 +120,7 @@ try {
         } else {
             $stmt->bindValue(':published_at', null, PDO::PARAM_NULL);
         }
-        $stmt->bindValue(':is_visible', $isVisible, PDO::PARAM_BOOL);
+        $stmt->bindValue(':is_visible', $isVisible ? 'true' : 'false', PDO::PARAM_STR);
         $stmt->bindValue(':display_order', $displayOrder, PDO::PARAM_INT);
         $stmt->bindValue(':fields', $fields, PDO::PARAM_STR);
         $stmt->execute();

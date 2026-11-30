@@ -5,7 +5,7 @@
  * Database Engine: PostgreSQL 14 (Port 5432)
  */
 
-function OpenCon()
+function tryOpenCon()
 {
     $dbhost = getenv("PGHOST") ?: (getenv("DB_HOST") ?: "127.0.0.1");
     $dbport = getenv("PGPORT") ?: "5432";
@@ -13,7 +13,6 @@ function OpenCon()
     $dbpass = getenv("PGPASSWORD") ?: "+7v#qvBj9Y*!L9-N&S";
     $dbname = getenv("PGDATABASE") ?: "sjrsr258_sjrpsraj";
 
-    // 1. PDO PostgreSQL (Recommended modern driver)
     if (extension_loaded('pdo_pgsql') || class_exists('PDO')) {
         try {
             $dsn = "pgsql:host={$dbhost};port={$dbport};dbname={$dbname}";
@@ -23,12 +22,11 @@ function OpenCon()
             ]);
             ensureSchema($conn);
             return $conn;
-        } catch (PDOException $e) {
-            // Fall through to pg_connect if available
+        } catch (Throwable $e) {
+            // Fall through
         }
     }
 
-    // 2. Native pg_connect driver
     if (function_exists('pg_connect')) {
         $connStr = "host={$dbhost} port={$dbport} dbname={$dbname} user={$dbuser} password={$dbpass}";
         $conn = @pg_connect($connStr);
@@ -38,7 +36,18 @@ function OpenCon()
         }
     }
 
-    // If both fail, output error
+    return null;
+}
+
+function OpenCon()
+{
+    $conn = tryOpenCon();
+    if ($conn) return $conn;
+
+    $dbhost = getenv("PGHOST") ?: (getenv("DB_HOST") ?: "127.0.0.1");
+    $dbport = getenv("PGPORT") ?: "5432";
+    $dbname = getenv("PGDATABASE") ?: "sjrsr258_sjrpsraj";
+
     header('HTTP/1.1 500 Internal Server Error');
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([

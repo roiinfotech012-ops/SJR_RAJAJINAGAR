@@ -36,6 +36,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   res.end(JSON.stringify(body));
 }
 
@@ -156,8 +157,8 @@ function createApiMiddleware() {
           const filtered = (onlyVisible ? list.filter((item) => item.is_visible !== false) : list)
             .slice()
             .sort((a, b) => {
-              const ca = new Date(a.created_at || 0).getTime() || 0;
-              const cb = new Date(b.created_at || 0).getTime() || 0;
+              const ca = new Date(a.updated_at || a.created_at || 0).getTime() || 0;
+              const cb = new Date(b.updated_at || b.created_at || 0).getTime() || 0;
               if (ca !== cb) return cb - ca;
               return (a.display_order || 0) - (b.display_order || 0);
             })

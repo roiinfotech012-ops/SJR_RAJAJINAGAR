@@ -740,6 +740,7 @@ export function logoutAdmin() {
 async function tryPhpApi<T>(path: string, options?: RequestInit): Promise<{ ok: true; data: T } | { ok: false }> {
   try {
     const response = await fetch(apiUrl(path), {
+      cache: "no-store",
       headers: {
         "Content-Type": "application/json",
         ...(options?.headers || {}),
