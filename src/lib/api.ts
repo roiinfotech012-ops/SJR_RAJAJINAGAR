@@ -373,6 +373,8 @@ const emptyStaticData = (): StaticData => ({
     disclosure: initialDisclosureContent,
     banner: initialBannerContent,
     latest_news: initialLatestNewsContent,
+    gallery_category: [],
+    video_category: [],
   },
 });
 
@@ -400,6 +402,8 @@ function readStaticData(): StaticData {
         disclosure: Array.isArray(parsed.content?.disclosure) && parsed.content.disclosure.length > 0 ? parsed.content.disclosure : initialDisclosureContent,
         banner: Array.isArray(parsed.content?.banner) && parsed.content.banner.length > 0 ? parsed.content.banner : initialBannerContent,
         latest_news: Array.isArray(parsed.content?.latest_news) && parsed.content.latest_news.length > 0 ? parsed.content.latest_news : initialLatestNewsContent,
+        gallery_category: Array.isArray(parsed.content?.gallery_category) ? parsed.content.gallery_category : [],
+        video_category: Array.isArray(parsed.content?.video_category) ? parsed.content.video_category : [],
       },
     };
   } catch {
@@ -511,7 +515,18 @@ export type AdminUser = {
   email: string;
 };
 
-export type AdminContentType = "news" | "event" | "gallery" | "video" | "testimonial" | "teacher" | "disclosure" | "banner" | "latest_news";
+export type AdminContentType =
+  | "news"
+  | "event"
+  | "gallery"
+  | "video"
+  | "testimonial"
+  | "teacher"
+  | "disclosure"
+  | "banner"
+  | "latest_news"
+  | "gallery_category"
+  | "video_category";
 
 export type AdminContentItem = {
   id: string;

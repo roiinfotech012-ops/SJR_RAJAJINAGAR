@@ -107,7 +107,7 @@ export const mergeEventItems = (adminEvents: AdminContentItem[] = []) => {
     byTitle.set(displayItem.title.toLowerCase(), displayItem);
   });
   return Array.from(byTitle.values())
-    .filter((item) => !deletedTitles.has(item.title.toLowerCase()))
+    .filter((item) => item.adminItem?.fields?.deleted !== true && !deletedTitles.has(item.title.toLowerCase()))
     .sort((a, b) => {
       const aCreated = a.adminItem?.created_at ? new Date(a.adminItem.created_at).getTime() : 0;
       const bCreated = b.adminItem?.created_at ? new Date(b.adminItem.created_at).getTime() : 0;

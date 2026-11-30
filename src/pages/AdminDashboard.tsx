@@ -153,6 +153,8 @@ const contentLabels: Record<AdminContentType, string> = {
   disclosure: "Mandatory Disclosure",
   banner: "Banner",
   latest_news: "Latest News",
+  gallery_category: "Gallery Category",
+  video_category: "Video Category",
 };
 
 const statusStyles: Record<EnquiryStatus, string> = {
@@ -1652,10 +1654,22 @@ function GalleryImagePage() {
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
 
+  const [dbDeletedCatIds, setDbDeletedCatIds] = useState<string[]>([]);
+  const [dbCategoryItems, setDbCategoryItems] = useState<AdminContentItem[]>([]);
+
   const load = useCallback(async () => {
     try {
-      const result = await getContent("gallery");
+      const [result, catResult] = await Promise.all([getContent("gallery"), getContent("gallery_category")]);
       setItems(result.items);
+      setDbCategoryItems(catResult.items);
+      const dbCustom = catResult.items
+        .filter((c) => c.is_visible && c.fields?.deleted !== true)
+        .map((c) => ({ id: c.category || c.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"), label: c.title }));
+      const dbDeleted = catResult.items
+        .filter((c) => c.fields?.deleted === true)
+        .map((c) => c.category || "");
+      if (dbCustom.length > 0) setCustomCats(dbCustom);
+      if (dbDeleted.length > 0) setDbDeletedCatIds(dbDeleted);
       setSelectedCategory((current) => current || result.items[0]?.category || "");
     } catch (error) {
       toast({ title: "Unable to load gallery images", description: error instanceof Error ? error.message : "Check API/database configuration.", variant: "destructive" });
@@ -1702,9 +1716,9 @@ function GalleryImagePage() {
       }
     });
 
-    const deletedCats = new Set(getDeletedCategories(deletedGalleryCategoriesKey));
+    const deletedCats = new Set([...getDeletedCategories(deletedGalleryCategoriesKey), ...dbDeletedCatIds]);
     return result.filter((cat) => !deletedCats.has(cat.id));
-  }, [items, customCats]);
+  }, [items, customCats, dbDeletedCatIds]);
 
   useEffect(() => {
     if (!selectedCategory && categories[0]) setSelectedCategory(categories[0].id);
@@ -1716,7 +1730,7 @@ function GalleryImagePage() {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }, [items, selectedCategory]);
 
-  const handleCreateCategory = () => {
+  const handleCreateCategory = async () => {
     const name = newCategoryName.trim();
     if (!name) {
       toast({ title: "Category name required", description: "Please enter a name for the new category.", variant: "destructive" });
@@ -1737,6 +1751,9 @@ function GalleryImagePage() {
     }
 
     const newCat = { id: cleanId, label: name };
+    try {
+      await createContent("gallery_category", { title: name, category: cleanId, is_visible: true, fields: { deleted: false } });
+    } catch {}
     storeCustomCategory(customGalleryCategoriesKey, newCat);
     setCustomCats((current) => [...current, newCat]);
     setSelectedCategory(cleanId);
@@ -1761,9 +1778,15 @@ function GalleryImagePage() {
       if (count > 0) {
         await Promise.all(categoryImages.map((img) => deleteContent("gallery", img.id)));
       }
+      const existingCatItem = dbCategoryItems.find((c) => c.category === selectedCategory);
+      if (existingCatItem) {
+        await deleteContent("gallery_category", existingCatItem.id);
+      }
+      await createContent("gallery_category", { title: catName, category: selectedCategory, is_visible: false, fields: { deleted: true } });
       removeCustomCategory(customGalleryCategoriesKey, selectedCategory);
       markCategoryDeleted(deletedGalleryCategoriesKey, selectedCategory);
       setCustomCats((current) => current.filter((c) => c.id !== selectedCategory));
+      setDbDeletedCatIds((current) => [...current, selectedCategory]);
 
       const remaining = categories.filter((c) => c.id !== selectedCategory);
       setSelectedCategory(remaining[0]?.id || "");
@@ -2003,11 +2026,27 @@ function GalleryVideoPage() {
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
 
+  const [dbDeletedCatIds, setDbDeletedCatIds] = useState<string[]>([]);
+  const [dbCategoryItems, setDbCategoryItems] = useState<AdminContentItem[]>([]);
+
   const load = useCallback(async () => {
     try {
-      const [galleryResult, videoResult] = await Promise.all([getContent("gallery"), getContent("video")]);
+      const [galleryResult, videoResult, catResult] = await Promise.all([
+        getContent("gallery"),
+        getContent("video"),
+        getContent("video_category"),
+      ]);
       setGalleryItems(galleryResult.items);
       setVideos(videoResult.items);
+      setDbCategoryItems(catResult.items);
+      const dbCustom = catResult.items
+        .filter((c) => c.is_visible && c.fields?.deleted !== true)
+        .map((c) => ({ id: c.category || c.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"), label: c.title }));
+      const dbDeleted = catResult.items
+        .filter((c) => c.fields?.deleted === true)
+        .map((c) => c.category || "");
+      if (dbCustom.length > 0) setCustomCats(dbCustom);
+      if (dbDeleted.length > 0) setDbDeletedCatIds(dbDeleted);
       setSelectedCategory((current) => current || galleryResult.items[0]?.category || "");
     } catch (error) {
       toast({ title: "Unable to load gallery videos", description: error instanceof Error ? error.message : "Check API/database configuration.", variant: "destructive" });
@@ -2050,15 +2089,15 @@ function GalleryVideoPage() {
       }
     });
 
-    const deletedCats = new Set(getDeletedCategories(deletedVideoCategoriesKey));
+    const deletedCats = new Set([...getDeletedCategories(deletedVideoCategoriesKey), ...dbDeletedCatIds]);
     return result.filter((cat) => !deletedCats.has(cat.id));
-  }, [videos, customCats]);
+  }, [videos, customCats, dbDeletedCatIds]);
 
   useEffect(() => {
     if (!selectedCategory && categories[0]) setSelectedCategory(categories[0].id);
   }, [categories, selectedCategory]);
 
-  const handleCreateCategory = () => {
+  const handleCreateCategory = async () => {
     const name = newCategoryName.trim();
     if (!name) {
       toast({ title: "Category name required", description: "Please enter a name for the new category.", variant: "destructive" });
@@ -2079,6 +2118,9 @@ function GalleryVideoPage() {
     }
 
     const newCat = { id: cleanId, label: name };
+    try {
+      await createContent("video_category", { title: name, category: cleanId, is_visible: true, fields: { deleted: false } });
+    } catch {}
     storeCustomCategory(customVideoCategoriesKey, newCat);
     setCustomCats((current) => [...current, newCat]);
     setSelectedCategory(cleanId);
@@ -2104,9 +2146,15 @@ function GalleryVideoPage() {
       if (count > 0) {
         await Promise.all(catVideos.map((vid) => deleteContent("video", vid.id)));
       }
+      const existingCatItem = dbCategoryItems.find((c) => c.category === selectedCategory);
+      if (existingCatItem) {
+        await deleteContent("video_category", existingCatItem.id);
+      }
+      await createContent("video_category", { title: catName, category: selectedCategory, is_visible: false, fields: { deleted: true } });
       removeCustomCategory(customVideoCategoriesKey, selectedCategory);
       markCategoryDeleted(deletedVideoCategoriesKey, selectedCategory);
       setCustomCats((current) => current.filter((c) => c.id !== selectedCategory));
+      setDbDeletedCatIds((current) => [...current, selectedCategory]);
 
       const remaining = categories.filter((c) => c.id !== selectedCategory);
       setSelectedCategory(remaining[0]?.id || "");

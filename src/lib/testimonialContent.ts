@@ -94,7 +94,7 @@ export const mergeTestimonialItems = (adminTestimonials: AdminContentItem[] = []
     byName.set(displayItem.name.toLowerCase(), displayItem);
   });
   return Array.from(byName.values())
-    .filter((item) => !deletedNames.has(item.name.toLowerCase()))
+    .filter((item) => item.adminItem?.fields?.deleted !== true && !deletedNames.has(item.name.toLowerCase()))
     .sort((a, b) => {
       const aCreated = a.adminItem?.created_at ? new Date(a.adminItem.created_at).getTime() : 0;
       const bCreated = b.adminItem?.created_at ? new Date(b.adminItem.created_at).getTime() : 0;
