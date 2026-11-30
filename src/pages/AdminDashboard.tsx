@@ -2807,6 +2807,7 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
   const [isSavingOrder, setIsSavingOrder] = useState(false);
   const [draggingTeacher, setDraggingTeacher] = useState<string | null>(null);
   const [orderedTeachers, setOrderedTeachers] = useState<Teacher[]>([]);
+  const [isOrderDirty, setIsOrderDirty] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -2822,15 +2823,15 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
   const teachers = useMemo(() => mergeTeacherItems(adminItems), [adminItems]);
   const savedOrderKey = useMemo(() => teacherOrderKey(teachers), [teachers]);
   const currentOrderKey = useMemo(() => teacherOrderKey(orderedTeachers), [orderedTeachers]);
-  const hasUnsavedOrder = orderedTeachers.length > 0 && currentOrderKey !== savedOrderKey;
-  const displayTeachers = orderedTeachers.length ? orderedTeachers : teachers;
+  const hasUnsavedOrder = isOrderDirty && orderedTeachers.length > 0 && currentOrderKey !== savedOrderKey;
+  const displayTeachers = isOrderDirty && orderedTeachers.length ? orderedTeachers : teachers;
   const visibleTeachers = displayTeachers.filter((teacher) =>
     [teacher.name, teacher.designation, teacher.subject].join(" ").toLowerCase().includes(search.toLowerCase())
   );
 
   useEffect(() => {
-    if (!hasUnsavedOrder) setOrderedTeachers(teachers);
-  }, [hasUnsavedOrder, teachers]);
+    if (!isOrderDirty) setOrderedTeachers(teachers);
+  }, [isOrderDirty, teachers]);
 
   useEffect(() => {
     onDirtyChange(hasUnsavedOrder);
@@ -2861,6 +2862,7 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
     nextOrder[currentIndex] = swap;
     nextOrder[currentIndex + direction] = teacher;
     setOrderedTeachers(nextOrder);
+    setIsOrderDirty(true);
   };
 
   const reorderTeachers = (fromName: string | null, toName: string) => {
@@ -2872,6 +2874,7 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
     const [moved] = reordered.splice(fromIndex, 1);
     reordered.splice(toIndex, 0, moved);
     setOrderedTeachers(reordered);
+    setIsOrderDirty(true);
     setDraggingTeacher(null);
   };
 
@@ -2880,8 +2883,8 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
     setIsSavingOrder(true);
     try {
       await Promise.all(orderedTeachers.map((item, index) => persistTeacher(item, index + 1)));
+      setIsOrderDirty(false);
       await load();
-      setOrderedTeachers(orderedTeachers.map((item, index) => ({ ...item, displayOrder: index + 1 })));
       toast({ title: "Teacher order saved", description: "The frontend teacher order will now use the saved order." });
     } catch (error) {
       toast({ title: "Unable to update order", description: error instanceof Error ? error.message : "Please try again.", variant: "destructive" });
@@ -2891,6 +2894,7 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
   };
 
   const resetOrder = () => {
+    setIsOrderDirty(false);
     setOrderedTeachers(teachers);
     setDraggingTeacher(null);
   };
