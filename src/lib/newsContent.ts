@@ -146,8 +146,8 @@ export const mergeNewsItems = (adminNews: AdminContentItem[] = []): NewsDisplayI
   return Array.from(bySlug.values())
     .filter((item) => item.adminItem?.fields?.deleted !== true && !deletedSlugs.has(item.slug))
     .sort((a, b) => {
-      const createdA = a.adminItem?.created_at ? new Date(a.adminItem.created_at).getTime() : 0;
-      const createdB = b.adminItem?.created_at ? new Date(b.adminItem.created_at).getTime() : 0;
+      const createdA = a.adminItem?.updated_at || a.adminItem?.created_at ? new Date(a.adminItem.updated_at || a.adminItem.created_at).getTime() : 0;
+      const createdB = b.adminItem?.updated_at || b.adminItem?.created_at ? new Date(b.adminItem.updated_at || b.adminItem.created_at).getTime() : 0;
       if (createdA && createdB && createdA !== createdB) return createdB - createdA;
       if (createdA && !createdB) return -1;
       if (!createdA && createdB) return 1;

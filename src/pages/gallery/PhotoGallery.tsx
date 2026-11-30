@@ -32,7 +32,9 @@ const PhotoGallery = () => {
       .then((result) => {
         if (result && result.items && result.items.length > 0) {
           const sorted = [...result.items].sort(
-            (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            (a, b) =>
+              new Date(b.updated_at || b.created_at).getTime() -
+              new Date(a.updated_at || a.created_at).getTime()
           );
           setAdminPhotos(
             sorted.map((item) => ({

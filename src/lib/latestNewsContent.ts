@@ -51,7 +51,7 @@ export const adminLatestNewsToDisplay = (item: AdminContentItem): LatestNewsItem
   isVisible: item.is_visible,
   isDeleted: item.fields?.deleted === true,
   displayOrder: item.display_order || 0,
-  createdAt: item.published_at || item.created_at,
+  createdAt: item.updated_at || item.created_at || item.published_at,
 });
 
 const deletedLatestNewsKey = "sjr_deleted_latest_news";

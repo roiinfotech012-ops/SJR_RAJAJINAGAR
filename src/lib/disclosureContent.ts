@@ -52,7 +52,7 @@ export const adminDisclosureToDisplay = (item: AdminContentItem): MandatoryDocum
   isVisible: item.is_visible,
   isDeleted: item.fields?.deleted === true,
   displayOrder: item.display_order || 0,
-  createdAt: item.created_at,
+  createdAt: item.updated_at || item.created_at,
 });
 
 const deletedDisclosuresKey = "sjr_deleted_disclosures";
