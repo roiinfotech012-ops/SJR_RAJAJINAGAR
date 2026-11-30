@@ -39,9 +39,9 @@ const menuItems: MenuItem[] = [
     title: "Academics",
     path: "/academics",
     submenu: [
-      { title: "Pre-Primary", path: "/academics/pre-primary" },
+      { title: "Pre-Primary Level", path: "/academics/pre-primary" },
       { title: "Primary Level", path: "/academics/primary-level" },
-      { title: "Secondary Stage", path: "/academics/secondary-stage" },
+      { title: "Secondary Level", path: "/academics/secondary-stage" },
       { title: "Curriculum", path: "/academics/curriculum" },
       { title: "Calendar of Events", path: "/academics/calendar" },
       { title: "Achievements", path: "/academics/achievements" },

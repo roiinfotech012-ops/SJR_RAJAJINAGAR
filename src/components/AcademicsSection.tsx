@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 const AcademicsSection = () => {
   const stages = [
     {
-      title: "Pre-Primary",
+      title: "Pre-Primary Level",
       image: "/images/Homepage Photos/pre-primary-stage.jpg",
       description: "Nursery, LKG & UKG — play-based learning nurturing curiosity, joy, and foundational motor skills.",
       path: "/academics/pre-primary",
@@ -18,7 +18,7 @@ const AcademicsSection = () => {
       path: "/academics/primary-level",
     },
     {
-      title: "Secondary Stage",
+      title: "Secondary Level",
       image: "/images/Homepage Photos/secondary-stage.jpg",
       description: "Grades 6 to 10 — preparing students for CBSE board exams, higher study, and leadership.",
       path: "/academics/secondary-stage",
