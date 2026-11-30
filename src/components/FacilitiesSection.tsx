@@ -24,9 +24,9 @@ const FacilitiesSection = () => {
             return (
               <Card
                 key={f.id}
-                className="group flex flex-col overflow-hidden border border-indian-green/15 hover:border-indian-green/50 hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 bg-white rounded-2xl"
+                className="group h-full flex flex-col overflow-hidden border border-indian-green/15 hover:border-indian-green/50 hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 bg-white rounded-2xl"
               >
-                <div className="relative h-56 sm:h-60 overflow-hidden bg-slate-100">
+                <div className="relative w-full aspect-[16/10] shrink-0 overflow-hidden bg-slate-100">
                   <img
                     src={encodeURI(decodeURI(f.coverImage))}
                     alt={f.coverImageAlt}
@@ -37,20 +37,20 @@ const FacilitiesSection = () => {
                     }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
-                  <div className="absolute top-3.5 right-3.5 bg-indian-green w-11 h-11 rounded-full flex items-center justify-center shadow-lg z-10 ring-2 ring-white/80">
+                  <div className="absolute top-3.5 left-3.5 bg-indian-green w-11 h-11 rounded-full flex items-center justify-center shadow-lg z-10 ring-2 ring-white/80">
                     <Icon className="h-5 w-5 text-white" />
                   </div>
                 </div>
                 <CardContent className="p-6 flex flex-col flex-1">
-                  <h3 className="text-xl font-bold text-school-brown mb-2 group-hover:text-indian-green transition-colors">
+                  <h3 className="text-xl font-bold text-school-brown mb-2 line-clamp-1 group-hover:text-indian-green transition-colors">
                     {f.title}
                   </h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed line-clamp-2 mb-5 flex-1">
+                  <p className="text-muted-foreground text-sm leading-relaxed line-clamp-2 min-h-[2.85rem] mb-5 flex-1">
                     {f.description}
                   </p>
                   <Button
                     asChild
-                    className="bg-indian-green hover:bg-indian-green/90 text-white w-full font-semibold py-2.5 rounded-xl shadow-xs"
+                    className="bg-indian-green hover:bg-indian-green/90 text-white w-full font-semibold py-2.5 rounded-xl shadow-xs mt-auto"
                   >
                     <Link to={f.route}>
                       Explore Facility
