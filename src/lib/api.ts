@@ -420,6 +420,9 @@ function visibleContent(items: AdminContentItem[], limit: number) {
   return items
     .filter((item) => item.is_visible)
     .sort((a, b) => {
+      const createdA = new Date(a.created_at).getTime() || 0;
+      const createdB = new Date(b.created_at).getTime() || 0;
+      if (createdA !== createdB) return createdB - createdA;
       const timeA = new Date(a.published_at || a.created_at).getTime() || 0;
       const timeB = new Date(b.published_at || b.created_at).getTime() || 0;
       if (timeA !== timeB) return timeB - timeA;
@@ -744,9 +747,13 @@ export function getContent(type: AdminContentType) {
   if (!useApiAuth) {
     requireStaticAdmin();
     const items = [...readStaticData().content[type]].sort((a, b) => {
+      const createdA = new Date(a.created_at).getTime() || 0;
+      const createdB = new Date(b.created_at).getTime() || 0;
+      if (createdA !== createdB) return createdB - createdA;
       const timeA = new Date(a.published_at || a.created_at).getTime() || 0;
       const timeB = new Date(b.published_at || b.created_at).getTime() || 0;
-      return timeB - timeA;
+      if (timeA !== timeB) return timeB - timeA;
+      return (a.display_order || 0) - (b.display_order || 0);
     });
     return Promise.resolve({ items });
   }

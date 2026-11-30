@@ -108,7 +108,14 @@ export const mergeEventItems = (adminEvents: AdminContentItem[] = []) => {
   });
   return Array.from(byTitle.values())
     .filter((item) => !deletedTitles.has(item.title.toLowerCase()))
-    .sort((a, b) => new Date(b.dateValue).getTime() - new Date(a.dateValue).getTime());
+    .sort((a, b) => {
+      const aCreated = a.adminItem?.created_at ? new Date(a.adminItem.created_at).getTime() : 0;
+      const bCreated = b.adminItem?.created_at ? new Date(b.adminItem.created_at).getTime() : 0;
+      if (aCreated && bCreated && aCreated !== bCreated) return bCreated - aCreated;
+      if (aCreated && !bCreated) return -1;
+      if (!aCreated && bCreated) return 1;
+      return new Date(b.dateValue).getTime() - new Date(a.dateValue).getTime();
+    });
 };
 
 export const eventDisplayToPayload = (item: EventDisplayItem): AdminContentPayload => ({

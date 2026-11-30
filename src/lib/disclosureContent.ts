@@ -14,6 +14,7 @@ export interface MandatoryDocument {
   isAvailable: boolean;
   isVisible?: boolean;
   displayOrder?: number;
+  createdAt?: string;
 }
 
 export const DISCLOSURE_CATEGORIES = [
@@ -49,6 +50,7 @@ export const adminDisclosureToDisplay = (item: AdminContentItem): MandatoryDocum
   isAvailable: item.fields?.isAvailable !== false,
   isVisible: item.is_visible,
   displayOrder: item.display_order || 0,
+  createdAt: item.created_at,
 });
 
 const deletedDisclosuresKey = "sjr_deleted_disclosures";
@@ -97,8 +99,8 @@ export const mergeDisclosureItems = (adminItems: AdminContentItem[] = []): Manda
   return Array.from(byTitle.values())
     .filter((doc) => !deletedTitles.has(doc.title.toLowerCase().trim()))
     .sort((a, b) => {
-      const aCreated = a.adminItem?.created_at ? new Date(a.adminItem.created_at).getTime() : 0;
-      const bCreated = b.adminItem?.created_at ? new Date(b.adminItem.created_at).getTime() : 0;
+      const aCreated = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const bCreated = b.createdAt ? new Date(b.createdAt).getTime() : 0;
       if (aCreated && bCreated && aCreated !== bCreated) return bCreated - aCreated;
       if (aCreated && !bCreated) return -1;
       if (!aCreated && bCreated) return 1;
