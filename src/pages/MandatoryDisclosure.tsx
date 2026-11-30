@@ -81,10 +81,10 @@ const MandatoryDisclosure = () => {
 
   useEffect(() => {
     let isMounted = true;
-    getPublicContent("disclosure")
-      .then((items) => {
-        if (isMounted && Array.isArray(items)) {
-          setAdminDisclosures(items);
+    getPublicContent("disclosure", 500)
+      .then((result) => {
+        if (isMounted && Array.isArray(result?.items)) {
+          setAdminDisclosures(result.items);
         }
       })
       .catch(() => {});
