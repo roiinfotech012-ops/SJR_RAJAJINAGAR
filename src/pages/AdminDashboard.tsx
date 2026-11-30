@@ -22,6 +22,7 @@ import {
   loginAdmin,
   logoutAdmin,
   updateContent,
+  uploadDocumentFile,
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -3375,21 +3376,18 @@ function DisclosureFormPage({
     try {
       const sizeKb = Math.round(file.size / 1024);
       const fileSize = sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
-      const reader = new FileReader();
-      reader.onload = () => {
-        setForm((curr) => ({
-          ...curr,
-          pdfUrl: reader.result as string,
-          filename: file.name,
-          fileSize,
-          title: curr.title || file.name.replace(/\.[^/.]+$/, "").replace(/^[0-9]+[-\s_]*/, ""),
-        }));
-        toast({ title: "File selected", description: `${file.name} (${fileSize})` });
-      };
-      reader.readAsDataURL(file);
+      const uploadedUrl = await uploadDocumentFile(file);
+      setForm((curr) => ({
+        ...curr,
+        pdfUrl: uploadedUrl,
+        filename: file.name,
+        fileSize,
+        title: curr.title || file.name.replace(/\.[^/.]+$/, "").replace(/^[0-9]+[-\s_]*/, ""),
+      }));
+      toast({ title: "File ready", description: `${file.name} (${fileSize})` });
     } catch (error) {
       toast({
-        title: "Unable to read document",
+        title: "Unable to upload document",
         description: error instanceof Error ? error.message : "Please try another file.",
         variant: "destructive",
       });

@@ -75,6 +75,28 @@ const institutionalInfo = [
   },
 ];
 
+const openDocumentPdf = (url: string) => {
+  if (!url.startsWith("data:")) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  try {
+    const [header, base64] = url.split(",");
+    const mimeMatch = header.match(/data:([^;]+)/);
+    const mime = mimeMatch?.[1] || "application/pdf";
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: mime });
+    const blobUrl = URL.createObjectURL(blob);
+    window.open(blobUrl, "_blank", "noopener,noreferrer");
+  } catch {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+};
+
 const MandatoryDisclosure = () => {
   const [previewPdf, setPreviewPdf] = useState<{ title: string; url: string } | null>(null);
   const [adminDisclosures, setAdminDisclosures] = useState<AdminContentItem[]>([]);
@@ -241,6 +263,12 @@ const MandatoryDisclosure = () => {
                           href={doc.pdfUrl}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={(e) => {
+                            if (doc.pdfUrl.startsWith("data:")) {
+                              e.preventDefault();
+                              openDocumentPdf(doc.pdfUrl);
+                            }
+                          }}
                           className="text-left text-gray-800 hover:text-[#176B3F] hover:underline transition-colors cursor-pointer"
                         >
                           {doc.title}
@@ -251,6 +279,12 @@ const MandatoryDisclosure = () => {
                           href={doc.pdfUrl}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={(e) => {
+                            if (doc.pdfUrl.startsWith("data:")) {
+                              e.preventDefault();
+                              openDocumentPdf(doc.pdfUrl);
+                            }
+                          }}
                           className="mandatory-view-btn"
                           style={{ backgroundColor: "#176B3F", color: "#ffffff" }}
                           title={`View ${doc.title} in new tab`}

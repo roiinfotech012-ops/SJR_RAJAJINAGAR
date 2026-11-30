@@ -53,6 +53,9 @@ const staticAdminPasswordHash =
   "dbc5149b2aece3a4646f7acea8bc7a6bff98e0f73a7885eae6e7debbd222debe";
 const adminSessionKey = "sjr_admin_user";
 const staticDataKey = "sjr_admin_static_data";
+const idbDbName = "sjr_admin_static_db";
+const idbStoreName = "kv";
+let memoryStaticData: StaticData | null = null;
 
 function apiUrl(path: string) {
   return `${apiBaseUrl}${path.startsWith("/") ? path : `/${path}`}`;
@@ -452,13 +455,14 @@ function createId() {
 }
 
 function readStaticData(): StaticData {
+  if (memoryStaticData) return memoryStaticData;
   const empty = emptyStaticData();
   const stored = window.localStorage.getItem(staticDataKey);
   if (!stored) return empty;
 
   try {
     const parsed = JSON.parse(stored) as Partial<StaticData>;
-    return {
+    const hydrated: StaticData = {
       enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
       followUps: Array.isArray(parsed.followUps) ? parsed.followUps : [],
       content: {
@@ -475,14 +479,73 @@ function readStaticData(): StaticData {
         video_category: Array.isArray(parsed.content?.video_category) ? parsed.content.video_category : [],
       },
     };
+    memoryStaticData = hydrated;
+    return hydrated;
   } catch {
     window.localStorage.removeItem(staticDataKey);
     return empty;
   }
 }
 
+function saveToIndexedDb(data: StaticData) {
+  try {
+    if (typeof window === "undefined" || !window.indexedDB) return;
+    const req = window.indexedDB.open(idbDbName, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(idbStoreName)) {
+        db.createObjectStore(idbStoreName);
+      }
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(idbStoreName, "readwrite");
+      tx.objectStore(idbStoreName).put(data, staticDataKey);
+    };
+  } catch {}
+}
+
+function loadFromIndexedDb(): Promise<StaticData | null> {
+  return new Promise((resolve) => {
+    try {
+      if (typeof window === "undefined" || !window.indexedDB) return resolve(null);
+      const req = window.indexedDB.open(idbDbName, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(idbStoreName)) {
+          db.createObjectStore(idbStoreName);
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        const tx = db.transaction(idbStoreName, "readonly");
+        const getReq = tx.objectStore(idbStoreName).get(staticDataKey);
+        getReq.onsuccess = () => resolve((getReq.result as StaticData) || null);
+        getReq.onerror = () => resolve(null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+const idbReady = typeof window !== "undefined"
+  ? loadFromIndexedDb().then((stored) => {
+      if (stored && !memoryStaticData) {
+        memoryStaticData = stored;
+      }
+    })
+  : Promise.resolve();
+
 function writeStaticData(data: StaticData) {
-  window.localStorage.setItem(staticDataKey, JSON.stringify(data));
+  memoryStaticData = data;
+  saveToIndexedDb(data);
+  try {
+    window.localStorage.setItem(staticDataKey, JSON.stringify(data));
+  } catch {
+    // localStorage quota exceeded (e.g. large PDF); IndexedDB + memoryStaticData persist it safely
+  }
 }
 
 function requireStaticAdmin() {
@@ -921,6 +984,7 @@ export async function deleteEnquiry(id: string) {
 export async function getContent(type: AdminContentType) {
   if (!useApiAuth) {
     requireStaticAdmin();
+    await idbReady;
     const remote = await tryPhpApi<{ items: AdminContentItem[] }>(`/api/content.php?type=${encodeURIComponent(type)}&limit=500`);
     if (remote.ok) return { items: remote.data.items };
 
@@ -941,6 +1005,7 @@ export async function getContent(type: AdminContentType) {
 
 export async function getPublicContent(type: AdminContentType, limit = 100) {
   if (!useApiAuth) {
+    await idbReady;
     const remote = await tryPhpApi<{ items: AdminContentItem[] }>(
       `/api/content.php?type=${encodeURIComponent(type)}&limit=${limit}&only_visible=1`
     );
@@ -998,6 +1063,34 @@ export async function updateContent(type: AdminContentType, id: string, payload:
   return request<{ item: AdminContentItem }>(`/api/admin/content/${type}/${id}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
+  });
+}
+
+export async function uploadDocumentFile(file: File): Promise<string> {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await fetch(apiUrl("/api/upload.php"), {
+      method: "POST",
+      body: formData,
+    });
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      const data = (await response.json()) as { url?: string; error?: string };
+      if (!response.ok) {
+        throw new Error(data?.error || `Upload failed with status ${response.status}.`);
+      }
+      if (data.url) return data.url;
+    }
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Unable to read file."));
+    reader.readAsDataURL(file);
   });
 }
 
