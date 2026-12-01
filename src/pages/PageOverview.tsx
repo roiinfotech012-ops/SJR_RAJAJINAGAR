@@ -36,22 +36,22 @@ const PageOverview = () => {
         "Placeholder management team photos"
       ],
       actualDataNeeded: [
-        "Actual SJRPS-HBR campus photos for hero slider",
+        "Actual SJRPS-Rajajinagar campus photos for hero slider",
         "Real student enrollment numbers and accurate statistics",
         "Actual faculty photos, names, qualifications, and designations",
         "Genuine student/parent testimonials with permissions",
-        "Real facility photos showcasing SJRPS-HBR infrastructure",
+        "Real facility photos showcasing SJRPS-Rajajinagar infrastructure",
         "Authentic school descriptions and value propositions",
         "Current news articles and upcoming events",
         "Real management team photos and profiles",
-        "SJRPS-HBR logo and branding elements",
+        "SJRPS-Rajajinagar logo and branding elements",
         "Contact information verification"
       ],
       priority: "High",
       estimatedHours: 40
     },
     {
-      pageName: "About SJRPS-HBR Overview",
+      pageName: "About SJRPS-Rajajinagar Overview",
       category: "About",
       route: "/about/sjrc",
       dummyData: [
@@ -62,7 +62,7 @@ const PageOverview = () => {
         "Sample accreditation details"
       ],
       actualDataNeeded: [
-        "SJRPS-HBR's actual founding history and milestones",
+        "SJRPS-Rajajinagar's actual founding history and milestones",
         "Real achievement data and statistics",
         "Actual campus photos and infrastructure images",
         "NAAC accreditation documents and details",
@@ -81,7 +81,7 @@ const PageOverview = () => {
         "Stock imagery for vision representation"
       ],
       actualDataNeeded: [
-        "SJRPS-HBR's official vision and mission statements",
+        "SJRPS-Rajajinagar's official vision and mission statements",
         "Core values and educational philosophy",
         "Strategic goals and objectives",
         "Custom graphics representing school's vision"
@@ -190,7 +190,7 @@ const PageOverview = () => {
         "Generic eligibility criteria"
       ],
       actualDataNeeded: [
-        "SJRPS-HBR's actual admission process and timeline",
+        "SJRPS-Rajajinagar's actual admission process and timeline",
         "Real application forms and required documents",
         "Current fee structure and payment methods",
         "Specific eligibility criteria for each grade",
@@ -209,7 +209,7 @@ const PageOverview = () => {
         "Sample disciplinary guidelines"
       ],
       actualDataNeeded: [
-        "SJRPS-HBR's official school policies and handbook",
+        "SJRPS-Rajajinagar's official school policies and handbook",
         "Discipline and conduct policies",
         "Academic policies and grading system",
         "Safety and security protocols"
@@ -263,7 +263,7 @@ const PageOverview = () => {
         "Placeholder teaching methodologies"
       ],
       actualDataNeeded: [
-        "SJRPS-HBR's primary curriculum framework",
+        "SJRPS-Rajajinagar's primary curriculum framework",
         "Subject-wise syllabi and learning outcomes",
         "Teaching methodologies and assessment patterns",
         "Primary section faculty and facilities"
@@ -353,7 +353,7 @@ const PageOverview = () => {
         "Placeholder capacity details"
       ],
       actualDataNeeded: [
-        "Actual SJRPS-HBR facility photos",
+        "Actual SJRPS-Rajajinagar facility photos",
         "Real facility specifications and capacities",
         "Equipment and resource details",
         "Facility usage schedules and booking procedures"
@@ -371,7 +371,7 @@ const PageOverview = () => {
         "Placeholder capacity numbers"
       ],
       actualDataNeeded: [
-        "Actual SJRPS-HBR classroom photos",
+        "Actual SJRPS-Rajajinagar classroom photos",
         "Technology and equipment specifications",
         "Classroom capacity and arrangement details",
         "Smart board and AV equipment information"
@@ -389,7 +389,7 @@ const PageOverview = () => {
         "Placeholder digital resources"
       ],
       actualDataNeeded: [
-        "Actual SJRPS-HBR library photos",
+        "Actual SJRPS-Rajajinagar library photos",
         "Real book collection count and categories",
         "Digital resources and e-library access",
         "Library timings and borrowing policies"
@@ -407,7 +407,7 @@ const PageOverview = () => {
         "Placeholder safety protocols"
       ],
       actualDataNeeded: [
-        "Actual SJRPS-HBR laboratory photos",
+        "Actual SJRPS-Rajajinagar laboratory photos",
         "Real equipment and apparatus details",
         "Safety protocols and procedures",
         "Lab schedules and usage guidelines"
@@ -497,7 +497,7 @@ const PageOverview = () => {
         "Placeholder activity photos"
       ],
       actualDataNeeded: [
-        "Actual SJRPS-HBR event photos",
+        "Actual SJRPS-Rajajinagar event photos",
         "Student activity and achievement photos",
         "Campus life and facility images",
         "Permission forms for student photos"
