@@ -127,24 +127,19 @@ export const mergeNewsItems = (adminNews: AdminContentItem[] = []): NewsDisplayI
   const bySlug = new Map<string, NewsDisplayItem>();
   const deletedSlugs = new Set(getDeletedNewsSlugs());
 
-  // 1. Add all rich school news and events
-  newsEvents.forEach((item) => bySlug.set(item.slug, newsEventToDisplay(item)));
-
-  // 2. Add extra campus events if not already present
+  // 1. Add SJRPS-Rajajinagar campus events
   schoolEvents.forEach((item) => {
-    if (!bySlug.has(item.id)) {
-      bySlug.set(item.id, schoolEventToDisplay(item));
-    }
+    bySlug.set(item.id, schoolEventToDisplay(item));
   });
 
-  // 3. Database admin records take priority and overlay/add
+  // 2. Database admin records take priority and overlay/add
   adminNews.forEach((item) => {
     const displayItem = adminNewsToDisplay(item);
     bySlug.set(displayItem.slug || item.id, displayItem);
   });
 
   return Array.from(bySlug.values())
-    .filter((item) => item.adminItem?.fields?.deleted !== true && !deletedSlugs.has(item.slug))
+    .filter((item) => item.isVisible !== false && item.adminItem?.fields?.deleted !== true && !deletedSlugs.has(item.slug))
     .sort((a, b) => {
       const timeA = new Date(a.dateValue || a.date).getTime() || 0;
       const timeB = new Date(b.dateValue || b.date).getTime() || 0;
@@ -162,10 +157,7 @@ export const findNewsItem = (adminNews: AdminContentItem[], slug?: string): News
   if (deletedSlugs.has(slug)) return undefined;
 
   const adminItem = adminNews.find((item) => item.id === slug || getAdminNewsSlug(item) === slug);
-  if (adminItem) return adminNewsToDisplay(adminItem);
-
-  const foundNews = newsEvents.find((item) => item.slug === slug);
-  if (foundNews) return newsEventToDisplay(foundNews);
+  if (adminItem) return adminItem.fields?.deleted === true ? undefined : adminNewsToDisplay(adminItem);
 
   const foundSchoolEvent = schoolEvents.find((item) => item.id === slug);
   return foundSchoolEvent ? schoolEventToDisplay(foundSchoolEvent) : undefined;

@@ -1060,13 +1060,10 @@ export async function getPublicContent(type: AdminContentType, limit = 100) {
   if (!useApiAuth) {
     await idbReady;
     const remote = await tryPhpApi<{ items: AdminContentItem[] }>(
-      `/api/content.php?type=${encodeURIComponent(type)}&limit=${limit}&only_visible=1`
+      `/api/content.php?type=${encodeURIComponent(type)}&limit=500`
     );
     if (remote.ok) {
       if (type === "gallery" || type === "video" || type === "campus_calendar") {
-        const allRemote = await tryPhpApi<{ items: AdminContentItem[] }>(
-          `/api/content.php?type=${encodeURIComponent(type)}&limit=500`
-        );
         const seedItems =
           type === "gallery"
             ? initialGalleryContent
@@ -1075,12 +1072,12 @@ export async function getPublicContent(type: AdminContentType, limit = 100) {
             : initialCampusCalendarContent;
         const merged = mergeSeededRemoteItems(
           seedItems,
-          allRemote.ok ? allRemote.data.items : remote.data.items,
+          remote.data.items,
           type === "campus_calendar"
         );
         return { items: merged.filter((item) => item.is_visible !== false).slice(0, limit) };
       }
-      return { items: remote.data.items };
+      return { items: remote.data.items.slice(0, limit) };
     }
 
     return { items: visibleContent(readStaticData().content[type], limit) };
