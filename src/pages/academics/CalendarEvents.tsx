@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import Layout from "@/components/Layout";
 import PageHero from "@/components/PageHero";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
   Accordion,
   AccordionContent,
@@ -16,8 +15,6 @@ import {
   ClipboardList,
   Trophy,
   Sparkles,
-  Download,
-  Eye,
   GraduationCap,
   PartyPopper,
   Flag,
@@ -183,35 +180,6 @@ const CalendarEvents = () => {
               </AccordionItem>
             ))}
           </Accordion>
-        </div>
-      </section>
-
-      {/* Download */}
-      <section className="py-16 bg-muted/30">
-        <div className="container mx-auto px-4 max-w-3xl">
-          <Card className="border-indian-green/20 bg-indian-green/5">
-            <CardContent className="p-10 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-indian-green flex items-center justify-center mx-auto mb-6">
-                <Download className="h-8 w-8 text-white" />
-              </div>
-              <h2 className="text-2xl md:text-3xl font-bold text-black mb-3">Academic Calendar Download</h2>
-              <p className="text-foreground/75 mb-6">
-                Access the complete Calendar of Events 2026–27 with all important dates, events and assessments.
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
-                <Button asChild className="bg-indian-green hover:bg-indian-green/90 text-white">
-                  <a href="/COE-2026.pdf" download="COE-2026.pdf">
-                    <Download className="h-4 w-4 mr-2" /> Download PDF
-                  </a>
-                </Button>
-                <Button asChild variant="outline" className="border-indian-green text-indian-green hover:bg-indian-green hover:text-white">
-                  <a href="/COE-2026.pdf" target="_blank" rel="noopener noreferrer">
-                    <Eye className="h-4 w-4 mr-2" /> View PDF
-                  </a>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </section>
     </Layout>
