@@ -2984,44 +2984,46 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={() => reorderTeachers(draggingTeacher, teacher.name)}
                 onDragEnd={() => setDraggingTeacher(null)}
-                className="grid grid-cols-[20px_56px_64px_44px_1fr_auto] items-center gap-3 border-b border-[#e5ded4] px-5 py-3.5 last:border-b-0"
+                className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e5ded4] px-5 py-3 transition-colors hover:bg-[#faf8f5]/70 last:border-b-0 sm:flex-nowrap"
               >
-                <GripVertical className="h-4 w-4 cursor-grab text-[#8a6a5b]" />
-                <Input
-                  type="number"
-                  min={1}
-                  max={teachers.length}
-                  disabled={isSavingOrder}
-                  value={inputValue}
-                  onChange={(event) => setPositionInputs((prev) => ({ ...prev, [teacher.name]: event.target.value }))}
-                  onBlur={() => {
-                    if (positionInputs[teacher.name] !== undefined) {
-                      moveTeacherToPosition(teacher, positionInputs[teacher.name]);
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.currentTarget.blur();
-                    }
-                  }}
-                  className="h-8 w-14 text-center text-sm font-semibold px-1"
-                  aria-label={`Position for ${teacher.name}`}
-                  title="Type position number and press Enter"
-                />
-                <div className="flex items-center gap-1">
-                  <Button variant="outline" size="icon" disabled={isSavingOrder || globalIndex === 0} onClick={() => moveTeacher(teacher, -1)} className="h-7 w-7" aria-label={`Move ${teacher.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></Button>
-                  <Button variant="outline" size="icon" disabled={isSavingOrder || globalIndex === teachers.length - 1} onClick={() => moveTeacher(teacher, 1)} className="h-7 w-7" aria-label={`Move ${teacher.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></Button>
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-[#8a6a5b]" />
+                  <Input
+                    type="number"
+                    min={1}
+                    max={teachers.length}
+                    disabled={isSavingOrder}
+                    value={inputValue}
+                    onChange={(event) => setPositionInputs((prev) => ({ ...prev, [teacher.name]: event.target.value }))}
+                    onBlur={() => {
+                      if (positionInputs[teacher.name] !== undefined) {
+                        moveTeacherToPosition(teacher, positionInputs[teacher.name]);
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.currentTarget.blur();
+                      }
+                    }}
+                    className="h-8 w-14 shrink-0 rounded-lg border-[#e5ded4] bg-[#faf8f5] px-1 text-center text-sm font-semibold"
+                    aria-label={`Position for ${teacher.name}`}
+                    title="Type position number and press Enter"
+                  />
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button variant="outline" size="icon" disabled={isSavingOrder || globalIndex === 0} onClick={() => moveTeacher(teacher, -1)} className="h-7 w-7" aria-label={`Move ${teacher.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></Button>
+                    <Button variant="outline" size="icon" disabled={isSavingOrder || globalIndex === teachers.length - 1} onClick={() => moveTeacher(teacher, 1)} className="h-7 w-7" aria-label={`Move ${teacher.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></Button>
+                  </div>
+                  <img src={teacher.image} alt="" className="h-10 w-10 shrink-0 rounded-full border border-[#e5ded4] object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-[#3b241d]">{teacher.name}</p>
+                    <p className="truncate text-xs text-[#6e4a3b]">{teacher.designation}{teacher.subject ? ` • ${teacher.subject}` : ""}</p>
+                  </div>
                 </div>
-                <img src={teacher.image} alt="" className="h-11 w-11 rounded-md object-cover" />
-                <div>
-                  <p className="font-bold">{teacher.name}</p>
-                  <p className="text-xs text-[#6e4a3b]">{teacher.designation} - {teacher.subject}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => toggleFeatured(teacher)} className={teacher.isFeatured ? "border-amber-300 text-amber-700" : ""}>{teacher.isFeatured ? "Featured" : "Feature"}</Button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button variant="outline" size="sm" onClick={() => toggleFeatured(teacher)} className={teacher.isFeatured ? "border-amber-300 bg-amber-50/50 text-amber-700" : ""}>{teacher.isFeatured ? "Featured" : "Feature"}</Button>
                   <Badge variant="outline" className={teacher.isVisible !== false ? "border-green-200 bg-green-50 text-green-700" : "border-slate-200 bg-slate-100 text-slate-600"}>{teacher.isVisible !== false ? "Published" : "Draft"}</Badge>
                   <Button variant="ghost" size="sm" onClick={() => onEdit(teacher)}>Edit</Button>
-                  <Button variant="ghost" size="sm" onClick={() => remove(teacher)} className="text-red-600"><Trash2 className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => remove(teacher)} className="h-8 w-8 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
             );
