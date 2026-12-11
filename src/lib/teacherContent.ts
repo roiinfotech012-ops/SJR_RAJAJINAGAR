@@ -119,12 +119,12 @@ export const mergeTeacherItems = (adminItems: AdminContentItem[] = []): Teacher[
   return Array.from(byName.values())
     .filter((t) => !t.isDeleted && !deletedNames.has(t.name.toLowerCase().trim()))
     .sort((a, b) => {
+      const aOrder = a.displayOrder || 9999;
+      const bOrder = b.displayOrder || 9999;
+      if (aOrder !== bOrder) return aOrder - bOrder;
       const aCreated = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const bCreated = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      if (aCreated && bCreated && aCreated !== bCreated) return bCreated - aCreated;
-      if (aCreated && !bCreated) return -1;
-      if (!aCreated && bCreated) return 1;
-      return (a.displayOrder || 0) - (b.displayOrder || 0);
+      return bCreated - aCreated;
     });
 };
 
