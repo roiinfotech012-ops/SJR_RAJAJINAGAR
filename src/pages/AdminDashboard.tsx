@@ -2991,19 +2991,19 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
               onDragOver={(event) => event.preventDefault()}
               onDrop={() => reorderTeachers(draggingTeacher, teacher.name)}
               onDragEnd={() => setDraggingTeacher(null)}
-              className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e5ded4] px-5 py-3.5 transition-colors hover:bg-[#faf8f5]/70 last:border-b-0 sm:flex-nowrap"
+              className="flex flex-wrap items-center justify-between gap-5 border-b border-[#e5ded4] px-6 py-4.5 transition-colors hover:bg-[#faf8f5]/70 last:border-b-0 sm:flex-nowrap"
             >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-4">
                 <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-[#8a6a5b]" />
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <Button variant="outline" size="icon" disabled={isSavingOrder || index === 0} onClick={() => moveTeacher(teacher, -1)} className="h-7 w-7" aria-label={`Move ${teacher.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></Button>
                   <Button variant="outline" size="icon" disabled={isSavingOrder || index === visibleTeachers.length - 1} onClick={() => moveTeacher(teacher, 1)} className="h-7 w-7" aria-label={`Move ${teacher.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></Button>
                 </div>
-                <span className="w-7 shrink-0 text-center text-sm font-medium text-[#6e4a3b]">{displayTeachers.findIndex((item) => item.name === teacher.name) + 1}</span>
+                <span className="w-8 shrink-0 text-center text-sm font-medium text-[#6e4a3b]">{displayTeachers.findIndex((item) => item.name === teacher.name) + 1}</span>
                 <img src={teacher.image} alt="" className="h-11 w-11 shrink-0 rounded-md object-cover" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 pl-1">
                   <p className="truncate font-bold text-[#3b241d]">{teacher.name}</p>
-                  <p className="truncate text-xs text-[#6e4a3b]">{teacher.designation}{teacher.subject ? ` - ${teacher.subject}` : ""}</p>
+                  <p className="mt-0.5 truncate text-xs text-[#6e4a3b]">{teacher.designation}{teacher.subject ? ` - ${teacher.subject}` : ""}</p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-3">
