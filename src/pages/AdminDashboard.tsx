@@ -2827,7 +2827,8 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
   const [search, setSearch] = useState("");
   const [isSavingOrder, setIsSavingOrder] = useState(false);
   const [draggingTeacher, setDraggingTeacher] = useState<string | null>(null);
-  const [positionInputs, setPositionInputs] = useState<Record<string, string>>({});
+  const [orderedTeachers, setOrderedTeachers] = useState<Teacher[]>([]);
+  const [isOrderDirty, setIsOrderDirty] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -2840,14 +2841,33 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
 
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    onDirtyChange(false);
-  }, [onDirtyChange]);
-
   const teachers = useMemo(() => mergeTeacherItems(adminItems), [adminItems]);
-  const visibleTeachers = teachers.filter((teacher) =>
+  const savedOrderKey = useMemo(() => teacherOrderKey(teachers), [teachers]);
+  const currentOrderKey = useMemo(() => teacherOrderKey(orderedTeachers), [orderedTeachers]);
+  const hasUnsavedOrder = isOrderDirty && orderedTeachers.length > 0 && currentOrderKey !== savedOrderKey;
+  const displayTeachers = isOrderDirty && orderedTeachers.length ? orderedTeachers : teachers;
+  const visibleTeachers = displayTeachers.filter((teacher) =>
     [teacher.name, teacher.designation, teacher.subject].join(" ").toLowerCase().includes(search.toLowerCase())
   );
+
+  useEffect(() => {
+    if (!isOrderDirty) setOrderedTeachers(teachers);
+  }, [isOrderDirty, teachers]);
+
+  useEffect(() => {
+    onDirtyChange(hasUnsavedOrder);
+    return () => onDirtyChange(false);
+  }, [hasUnsavedOrder, onDirtyChange]);
+
+  useEffect(() => {
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!hasUnsavedOrder) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [hasUnsavedOrder]);
 
   const persistTeacher = async (teacher: Teacher, displayOrder = teacher.displayOrder || 0) => {
     const payload = teacherToPayload(teacher, displayOrder);
@@ -2855,16 +2875,38 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
     else await createContent("teacher", payload);
   };
 
-  const applyNewOrder = async (nextOrder: Teacher[]) => {
+  const moveTeacher = (teacher: Teacher, direction: -1 | 1) => {
+    const currentIndex = displayTeachers.findIndex((item) => item.name === teacher.name);
+    const swap = displayTeachers[currentIndex + direction];
+    if (!swap) return;
+    const nextOrder = [...displayTeachers];
+    nextOrder[currentIndex] = swap;
+    nextOrder[currentIndex + direction] = teacher;
+    setOrderedTeachers(nextOrder);
+    setIsOrderDirty(true);
+  };
+
+  const reorderTeachers = (fromName: string | null, toName: string) => {
+    if (!fromName || fromName === toName) return;
+    const fromIndex = displayTeachers.findIndex((item) => item.name === fromName);
+    const toIndex = displayTeachers.findIndex((item) => item.name === toName);
+    if (fromIndex < 0 || toIndex < 0) return;
+    const reordered = [...displayTeachers];
+    const [moved] = reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, moved);
+    setOrderedTeachers(reordered);
+    setIsOrderDirty(true);
+    setDraggingTeacher(null);
+  };
+
+  const saveOrder = async () => {
+    if (!hasUnsavedOrder) return;
     setIsSavingOrder(true);
     try {
-      const changed = nextOrder
-        .map((item, index) => ({ item, nextPos: index + 1 }))
-        .filter(({ item, nextPos }) => (item.displayOrder || 0) !== nextPos);
-      await Promise.all(changed.map(({ item, nextPos }) => persistTeacher(item, nextPos)));
-      setPositionInputs({});
+      await Promise.all(orderedTeachers.map((item, index) => persistTeacher(item, index + 1)));
+      setIsOrderDirty(false);
       await load();
-      toast({ title: "Order updated" });
+      toast({ title: "Teacher order saved", description: "The frontend teacher order will now use the saved order." });
     } catch (error) {
       toast({ title: "Unable to update order", description: error instanceof Error ? error.message : "Please try again.", variant: "destructive" });
     } finally {
@@ -2872,52 +2914,10 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
     }
   };
 
-  const moveTeacher = (teacher: Teacher, direction: -1 | 1) => {
-    const currentIndex = teachers.findIndex((item) => item.name === teacher.name);
-    const swap = teachers[currentIndex + direction];
-    if (!swap) return;
-    const nextOrder = [...teachers];
-    nextOrder[currentIndex] = swap;
-    nextOrder[currentIndex + direction] = teacher;
-    applyNewOrder(nextOrder);
-  };
-
-  const moveTeacherToPosition = (teacher: Teacher, rawValue: string) => {
-    const parsed = parseInt(rawValue, 10);
-    if (Number.isNaN(parsed)) {
-      setPositionInputs((prev) => {
-        const next = { ...prev };
-        delete next[teacher.name];
-        return next;
-      });
-      return;
-    }
-    const targetIndex = Math.max(0, Math.min(teachers.length - 1, parsed - 1));
-    const currentIndex = teachers.findIndex((item) => item.name === teacher.name);
-    if (currentIndex < 0 || currentIndex === targetIndex) {
-      setPositionInputs((prev) => {
-        const next = { ...prev };
-        delete next[teacher.name];
-        return next;
-      });
-      return;
-    }
-    const nextOrder = [...teachers];
-    const [moved] = nextOrder.splice(currentIndex, 1);
-    nextOrder.splice(targetIndex, 0, moved);
-    applyNewOrder(nextOrder);
-  };
-
-  const reorderTeachers = (fromName: string | null, toName: string) => {
+  const resetOrder = () => {
+    setIsOrderDirty(false);
+    setOrderedTeachers(teachers);
     setDraggingTeacher(null);
-    if (!fromName || fromName === toName) return;
-    const fromIndex = teachers.findIndex((item) => item.name === fromName);
-    const toIndex = teachers.findIndex((item) => item.name === toName);
-    if (fromIndex < 0 || toIndex < 0) return;
-    const reordered = [...teachers];
-    const [moved] = reordered.splice(fromIndex, 1);
-    reordered.splice(toIndex, 0, moved);
-    applyNewOrder(reordered);
   };
 
   const toggleFeatured = async (teacher: Teacher) => {
@@ -2940,6 +2940,9 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
         await createContent("teacher", { ...payload, is_visible: false, fields: { ...payload.fields, deleted: true } });
       }
       markTeacherDeleted(teacher.name);
+      setOrderedTeachers((current) =>
+        current.filter((item) => item.name.toLowerCase().trim() !== teacher.name.toLowerCase().trim())
+      );
       await load();
       toast({ title: "Teacher deleted successfully" });
     } catch (error) {
@@ -2952,11 +2955,15 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-[26px] font-bold text-[#4a2b22]">Teachers</h1>
-          <p className="mt-1 text-sm text-[#6e4a3b]">{teachers.length} faculty members — type a position number, use arrows, or drag rows to reorder. Changes save automatically.</p>
+          <p className="mt-1 text-sm text-[#6e4a3b]">{teachers.length} faculty members - drag rows or use arrow controls to reorder how they appear on the website.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {isSavingOrder && (
-            <Badge variant="outline" className="border-emerald-300 bg-emerald-50 px-3 py-1 text-emerald-800">Saving order...</Badge>
+          {hasUnsavedOrder && (
+            <>
+              <Badge variant="outline" className="border-amber-300 bg-amber-50 px-3 py-1 text-amber-800">Unsaved order</Badge>
+              <Button onClick={resetOrder} variant="outline" disabled={isSavingOrder}>Reset Changes</Button>
+              <Button onClick={saveOrder} disabled={isSavingOrder} className="bg-[#137a49] hover:bg-[#0f663d]"><Save className="mr-2 h-4 w-4" />Save Changes</Button>
+            </>
           )}
           <Button onClick={onAdd} variant="outline"><FilePlus className="mr-2 h-4 w-4" />Add New</Button>
         </div>
@@ -2967,67 +2974,39 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
       </div>
 
       <div className="mt-5 max-w-5xl rounded-2xl border border-[#e5ded4] bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-[#e5ded4] p-5">
+        <div className="border-b border-[#e5ded4] p-5">
           <h2 className="font-bold">Faculty Order</h2>
-          <span className="text-xs text-[#6e4a3b]">Enter position (1–{teachers.length}) & press Enter</span>
         </div>
         <div>
-          {visibleTeachers.map((teacher) => {
-            const globalIndex = teachers.findIndex((item) => item.name === teacher.name);
-            const currentPos = globalIndex + 1;
-            const inputValue = positionInputs[teacher.name] ?? String(currentPos);
-            return (
-              <div
-                key={teacher.name}
-                draggable={!isSavingOrder}
-                onDragStart={() => setDraggingTeacher(teacher.name)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={() => reorderTeachers(draggingTeacher, teacher.name)}
-                onDragEnd={() => setDraggingTeacher(null)}
-                className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e5ded4] px-5 py-3 transition-colors hover:bg-[#faf8f5]/70 last:border-b-0 sm:flex-nowrap"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-[#8a6a5b]" />
-                  <Input
-                    type="number"
-                    min={1}
-                    max={teachers.length}
-                    disabled={isSavingOrder}
-                    value={inputValue}
-                    onChange={(event) => setPositionInputs((prev) => ({ ...prev, [teacher.name]: event.target.value }))}
-                    onBlur={() => {
-                      if (positionInputs[teacher.name] !== undefined) {
-                        moveTeacherToPosition(teacher, positionInputs[teacher.name]);
-                      }
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.currentTarget.blur();
-                      }
-                    }}
-                    className="h-8 w-14 shrink-0 rounded-lg border-[#e5ded4] bg-[#faf8f5] px-1 text-center text-sm font-semibold"
-                    aria-label={`Position for ${teacher.name}`}
-                    title="Type position number and press Enter"
-                  />
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Button variant="outline" size="icon" disabled={isSavingOrder || globalIndex === 0} onClick={() => moveTeacher(teacher, -1)} className="h-7 w-7" aria-label={`Move ${teacher.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></Button>
-                    <Button variant="outline" size="icon" disabled={isSavingOrder || globalIndex === teachers.length - 1} onClick={() => moveTeacher(teacher, 1)} className="h-7 w-7" aria-label={`Move ${teacher.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></Button>
-                  </div>
-                  <img src={teacher.image} alt="" className="h-10 w-10 shrink-0 rounded-full border border-[#e5ded4] object-cover" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-[#3b241d]">{teacher.name}</p>
-                    <p className="truncate text-xs text-[#6e4a3b]">{teacher.designation}{teacher.subject ? ` • ${teacher.subject}` : ""}</p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => toggleFeatured(teacher)} className={teacher.isFeatured ? "border-amber-300 bg-amber-50/50 text-amber-700" : ""}>{teacher.isFeatured ? "Featured" : "Feature"}</Button>
-                  <Badge variant="outline" className={teacher.isVisible !== false ? "border-green-200 bg-green-50 text-green-700" : "border-slate-200 bg-slate-100 text-slate-600"}>{teacher.isVisible !== false ? "Published" : "Draft"}</Badge>
-                  <Button variant="ghost" size="sm" onClick={() => onEdit(teacher)}>Edit</Button>
-                  <Button variant="ghost" size="icon" onClick={() => remove(teacher)} className="h-8 w-8 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></Button>
-                </div>
+          {visibleTeachers.map((teacher, index) => (
+            <div
+              key={teacher.name}
+              draggable={!isSavingOrder}
+              onDragStart={() => setDraggingTeacher(teacher.name)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => reorderTeachers(draggingTeacher, teacher.name)}
+              onDragEnd={() => setDraggingTeacher(null)}
+              className="grid grid-cols-[20px_36px_34px_44px_1fr_auto] items-center gap-3 border-b border-[#e5ded4] px-5 py-4 last:border-b-0"
+            >
+              <GripVertical className="h-4 w-4 cursor-grab text-[#8a6a5b]" />
+              <div className="flex flex-col gap-1">
+                <Button variant="outline" size="icon" disabled={isSavingOrder || index === 0} onClick={() => moveTeacher(teacher, -1)} className="h-7 w-7" aria-label={`Move ${teacher.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></Button>
+                <Button variant="outline" size="icon" disabled={isSavingOrder || index === visibleTeachers.length - 1} onClick={() => moveTeacher(teacher, 1)} className="h-7 w-7" aria-label={`Move ${teacher.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></Button>
               </div>
-            );
-          })}
+              <span className="text-sm text-[#6e4a3b]">{displayTeachers.findIndex((item) => item.name === teacher.name) + 1}</span>
+              <img src={teacher.image} alt="" className="h-11 w-11 rounded-md object-cover" />
+              <div>
+                <p className="font-bold">{teacher.name}</p>
+                <p className="text-xs text-[#6e4a3b]">{teacher.designation} - {teacher.subject}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Button variant="outline" size="sm" onClick={() => toggleFeatured(teacher)} className={teacher.isFeatured ? "border-amber-300 text-amber-700" : ""}>{teacher.isFeatured ? "Featured" : "Feature"}</Button>
+                <Badge variant="outline" className={teacher.isVisible !== false ? "border-green-200 bg-green-50 text-green-700" : "border-slate-200 bg-slate-100 text-slate-600"}>{teacher.isVisible !== false ? "Published" : "Draft"}</Badge>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(teacher)}>Edit</Button>
+                <Button variant="ghost" size="sm" onClick={() => remove(teacher)} className="text-red-600"><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
