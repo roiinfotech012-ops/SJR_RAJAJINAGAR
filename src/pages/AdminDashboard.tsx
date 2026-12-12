@@ -2956,11 +2956,11 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
   };
 
   return (
-    <div>
-      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-[26px] font-bold text-[#4a2b22]">Teachers</h1>
-          <p className="mt-1 text-sm text-[#6e4a3b]">{teachers.length} faculty members - drag rows or use arrow controls to reorder how they appear on the website.</p>
+          <p className="mt-1 text-sm text-[#6e4a3b]">{teachers.length} faculty members — drag rows or use arrow controls to reorder how they appear on the website.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {hasUnsavedOrder && (
@@ -2970,19 +2970,21 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
               <Button onClick={saveOrder} disabled={isSavingOrder} className="bg-[#137a49] hover:bg-[#0f663d]"><Save className="mr-2 h-4 w-4" />Save Changes</Button>
             </>
           )}
-          <Button onClick={onAdd} variant="outline"><FilePlus className="mr-2 h-4 w-4" />Add New</Button>
+          <Button onClick={onAdd} variant="outline" className="border-[#e5ded4] bg-white"><FilePlus className="mr-2 h-4 w-4" />Add New</Button>
         </div>
-      </div>
-      <div className="relative max-w-5xl">
-        <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#6e4a3b]" />
-        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, designation, or subject..." className="pl-9" />
       </div>
 
-      <div className="mt-5 max-w-5xl rounded-2xl border border-[#e5ded4] bg-white shadow-sm">
-        <div className="border-b border-[#e5ded4] p-5">
-          <h2 className="font-bold">Faculty Order</h2>
+      <div className="relative">
+        <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#6e4a3b]" />
+        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, designation, or subject..." className="h-10 bg-white pl-10 border-[#e5ded4]" />
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-[#e5ded4] bg-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-[#e5ded4] bg-[#faf8f5]/60 px-6 py-4">
+          <h2 className="text-base font-bold text-[#3b241d]">Faculty Order</h2>
+          <span className="rounded-full bg-[#f1eee9] px-3 py-1 text-xs font-medium text-[#6e4a3b]">{visibleTeachers.length} members</span>
         </div>
-        <div>
+        <div className="divide-y divide-[#eee7de]">
           {visibleTeachers.map((teacher, index) => (
             <div
               key={teacher.name}
@@ -2991,26 +2993,28 @@ function TeachersViewPage({ onAdd, onEdit, onDirtyChange }: { onAdd: () => void;
               onDragOver={(event) => event.preventDefault()}
               onDrop={() => reorderTeachers(draggingTeacher, teacher.name)}
               onDragEnd={() => setDraggingTeacher(null)}
-              className="flex flex-wrap items-center justify-between gap-5 border-b border-[#e5ded4] px-6 py-4.5 transition-colors hover:bg-[#faf8f5]/70 last:border-b-0 sm:flex-nowrap"
+              className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[#faf8f5]/70 sm:flex-nowrap"
             >
               <div className="flex min-w-0 flex-1 items-center gap-4">
                 <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-[#8a6a5b]" />
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f4efe8] text-xs font-semibold text-[#5c3d31]">
+                  {displayTeachers.findIndex((item) => item.name === teacher.name) + 1}
+                </span>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <Button variant="outline" size="icon" disabled={isSavingOrder || index === 0} onClick={() => moveTeacher(teacher, -1)} className="h-7 w-7" aria-label={`Move ${teacher.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></Button>
-                  <Button variant="outline" size="icon" disabled={isSavingOrder || index === visibleTeachers.length - 1} onClick={() => moveTeacher(teacher, 1)} className="h-7 w-7" aria-label={`Move ${teacher.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></Button>
+                  <Button variant="outline" size="icon" disabled={isSavingOrder || index === 0} onClick={() => moveTeacher(teacher, -1)} className="h-7 w-7 border-[#e5ded4]" aria-label={`Move ${teacher.name} up`} title="Move up"><ArrowUp className="h-3.5 w-3.5" /></Button>
+                  <Button variant="outline" size="icon" disabled={isSavingOrder || index === visibleTeachers.length - 1} onClick={() => moveTeacher(teacher, 1)} className="h-7 w-7 border-[#e5ded4]" aria-label={`Move ${teacher.name} down`} title="Move down"><ArrowDown className="h-3.5 w-3.5" /></Button>
                 </div>
-                <span className="w-8 shrink-0 text-center text-sm font-medium text-[#6e4a3b]">{displayTeachers.findIndex((item) => item.name === teacher.name) + 1}</span>
-                <img src={teacher.image} alt="" className="h-11 w-11 shrink-0 rounded-md object-cover" />
+                <img src={teacher.image} alt="" className="h-11 w-11 shrink-0 rounded-full border border-[#e5ded4] object-cover" />
                 <div className="min-w-0 flex-1 pl-1">
-                  <p className="truncate font-bold text-[#3b241d]">{teacher.name}</p>
-                  <p className="mt-0.5 truncate text-xs text-[#6e4a3b]">{teacher.designation}{teacher.subject ? ` - ${teacher.subject}` : ""}</p>
+                  <p className="truncate text-[15px] font-semibold text-[#3b241d]">{teacher.name}</p>
+                  <p className="mt-0.5 truncate text-xs text-[#6e4a3b]">{teacher.designation}{teacher.subject ? ` • ${teacher.subject}` : ""}</p>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <Button variant="outline" size="sm" onClick={() => toggleFeatured(teacher)} className={teacher.isFeatured ? "border-amber-300 text-amber-700" : ""}>{teacher.isFeatured ? "Featured" : "Feature"}</Button>
+              <div className="flex shrink-0 items-center gap-2.5">
+                <Button variant="outline" size="sm" onClick={() => toggleFeatured(teacher)} className={teacher.isFeatured ? "border-amber-300 bg-amber-50/50 text-amber-700" : "border-[#e5ded4]"}>{teacher.isFeatured ? "Featured" : "Feature"}</Button>
                 <Badge variant="outline" className={teacher.isVisible !== false ? "border-green-200 bg-green-50 text-green-700" : "border-slate-200 bg-slate-100 text-slate-600"}>{teacher.isVisible !== false ? "Published" : "Draft"}</Badge>
                 <Button variant="ghost" size="sm" onClick={() => onEdit(teacher)}>Edit</Button>
-                <Button variant="ghost" size="sm" onClick={() => remove(teacher)} className="text-red-600"><Trash2 className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" onClick={() => remove(teacher)} className="h-8 w-8 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></Button>
               </div>
             </div>
           ))}
