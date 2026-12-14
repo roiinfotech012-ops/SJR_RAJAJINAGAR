@@ -1,0 +1,22 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Prevent rewrite loops once mapped to dist/ or public/
+  RewriteRule ^(dist|public)/ - [L]
+
+  # Route API endpoints to public/api/
+  RewriteRule ^api/(.*)$ public/api/$1 [L]
+
+  # Route media and static folders directly to public/
+  RewriteRule ^(images|videos|documents|uploads)/(.*)$ public/$1/$2 [L]
+
+  # Route compiled Vite bundle assets to dist/assets/
+  RewriteRule ^assets/(.*)$ dist/assets/$1 [L]
+
+  # Route root static files to dist/
+  RewriteRule ^(favicon\.ico|robots\.txt|site\.webmanifest|placeholder\.svg)$ dist/$1 [L]
+
+  # Route root and all React Router SPA pages to dist/index.html
+  RewriteRule ^ dist/index.html [L]
+</IfModule>
