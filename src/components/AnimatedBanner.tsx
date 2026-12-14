@@ -62,6 +62,8 @@ const AnimatedBanner = () => {
             <img
               src={slide.image}
               alt={slide.title}
+              loading={index === 0 ? "eager" : "lazy"}
+              decoding="async"
               className={`w-full h-full object-cover ${
                 index === currentSlide ? "scale-110" : "scale-100"
               } transition-transform duration-[7000ms] ease-out`}

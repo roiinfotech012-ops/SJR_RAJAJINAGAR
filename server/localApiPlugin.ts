@@ -89,6 +89,10 @@ function parseMultipartFile(buf: Buffer, contentType: string): { filename: strin
 function createApiMiddleware() {
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const rawUrl = req.url || "";
+    if (/^\/(images|assets|documents|uploads)\//i.test(rawUrl)) {
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return next();
+    }
     if (!rawUrl.startsWith("/api/")) {
       return next();
     }
