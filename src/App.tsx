@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -27,11 +28,11 @@ import SecondaryStage from "./pages/academics/SecondaryStage";
 import PrimarySchool from "./pages/academics/PrimarySchool";
 import SecondarySchool from "./pages/academics/SecondarySchool";
 import Curriculum from "./pages/academics/Curriculum";
-import CalendarEvents from "./pages/academics/CalendarEvents";
+const CalendarEvents = lazy(() => import("./pages/academics/CalendarEvents"));
 import Achievements from "./pages/academics/Achievements";
 import AttendanceRules from "./pages/academics/AttendanceRules";
 import CodeOfConduct from "./pages/academics/CodeOfConduct";
-import MandatoryDisclosure from "./pages/MandatoryDisclosure";
+const MandatoryDisclosure = lazy(() => import("./pages/MandatoryDisclosure"));
 import ExaminationGuidelines from "./pages/academics/ExaminationGuidelines";
 import PromotionCriteria from "./pages/academics/PromotionCriteria";
 import Admissions from "./pages/Admissions";
@@ -67,13 +68,13 @@ import Testimonials from "./pages/life/Testimonials";
 import NationalFestivals from "./pages/life/NationalFestivals";
 import Celebrations from "./pages/life/Celebrations";
 import Workshops from "./pages/life/Workshops";
-import PhotoGallery from "./pages/gallery/PhotoGallery";
-import VideoGallery from "./pages/gallery/VideoGallery";
+const PhotoGallery = lazy(() => import("./pages/gallery/PhotoGallery"));
+const VideoGallery = lazy(() => import("./pages/gallery/VideoGallery"));
 import PageOverview from "./pages/PageOverview";
 import News from "./pages/News";
 import NewsDetail from "./pages/NewsDetail";
 import ScrollToTop from "./components/ScrollToTop";
-import AdminDashboard from "./pages/AdminDashboard";
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 
 const queryClient = new QueryClient();
 
@@ -84,6 +85,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <ScrollToTop />
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-white text-sm text-muted-foreground">Loading...</div>}>
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/about" element={<About />} />
@@ -178,6 +180,7 @@ const App = () => (
           <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
