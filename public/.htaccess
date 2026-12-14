@@ -2,10 +2,14 @@
   RewriteEngine On
   RewriteBase /
 
-  # Serve existing files, directories, and API endpoints directly
+  # Never rewrite existing files, directories, API, or static asset folders
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d [OR]
-  RewriteCond %{REQUEST_URI} ^/api/ [NC]
+  RewriteCond %{REQUEST_URI} ^/(api|assets|images|videos|documents|uploads)/ [NC]
+  RewriteRule ^ - [L]
+
+  # Never rewrite direct static file extensions
+  RewriteCond %{REQUEST_URI} \.(jpg|jpeg|png|gif|webp|svg|ico|css|js|mjs|mp4|webm|pdf|woff|woff2|ttf|json|txt|xml)$ [NC]
   RewriteRule ^ - [L]
 
   # SPA fallback for React Router routes
